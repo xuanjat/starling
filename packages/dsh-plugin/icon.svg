@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- leo-link：两颗卫星经一条激光链路相连（原创图形，扁平，无背景） -->
+  <g fill="none" stroke="#2f6f8f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 链路：长连接不轻拆 -->
+    <path d="M13.5 13.5 L22.5 22.5" stroke="#c9892b" stroke-width="2"/>
+    <!-- 左上卫星 -->
+    <rect x="9" y="9" width="5" height="5" rx="1" fill="#2f6f8f" stroke="none"/>
+    <path d="M4 11.5 h4 M15 11.5 h4 M9.5 11.5 h4" stroke-width="1.2"/>
+    <!-- 右下卫星 -->
+    <rect x="22" y="22" width="5" height="5" rx="1" fill="#2f6f8f" stroke="none"/>
+    <path d="M17 24.5 h4 M27 24.5 h4 M22.5 24.5 h4" stroke-width="1.2"/>
+    <!-- 链路中点光斑 -->
+    <circle cx="18" cy="18" r="2.2" fill="#c9892b" stroke="none"/>
+  </g>
+</svg>

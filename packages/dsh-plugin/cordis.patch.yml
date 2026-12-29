@@ -1,0 +1,14 @@
+# leo-link 的 DSH Host 平面插件：insert 到 Host 平面根，全工作区全会话可见。
+# config 为插件配置（全部键见 README.md「配置项」）；默认 machine=os.hostname()、socketPath=$LEOLINK_SOCKET 或
+# $XDG_RUNTIME_DIR/leolink/<machine>.sock。需要改时直接在 config 下加键，例如：
+#   machine: yuntun
+#   socketPath: /run/user/1000/leolink/yuntun.sock
+#   role: researcher
+- insert:
+    - id: leolink
+      name: '@leolink/dsh-plugin'
+      config:
+        role: general
+        caps:
+          - sessions.deliver
+          - sessions.create

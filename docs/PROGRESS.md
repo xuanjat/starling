@@ -12,3 +12,11 @@
 - 21:28 **LAN 发现与房间兜底**：discovery.js（签名多播信标＋主动握手扫描）、roommirror.js（同步夹镜像）；node 接入（beacon/scan→peers 补地址；attempts≥3 不可达→room；sweep()）。集成测试 +3（T11 多播、T11b 扫描、T-room 房间）→ 全套 25/25。
 - 21:28 nuomi 实测：ufw 拦多播（D-012）→ 加扫描兜底；`leolink scan --subnet 192.168.50` 3.5s 扫完 /24，无邻居（当前 LAN 无第二节点）。
 - 进行中：DSH Host 插件（plugin-impl 写域 packages/dsh-plugin）。
+- 21:34 **MCP 适配器真实守护进程 e2e** tests/e2e/mcp_real.mjs PASS：spawn leolink-mcp（stdio）→ listTools 5 工具 → leolink_status（machine nuomi，peer a30 link up）→ leolink_send 到 a30 → 1.2s 后 custody → leolink_inbox。证明任意 MCP 客户端（Claude Code / Codex / Gemini CLI / Cursor）在本机即可复用守护进程。
+- 22:02 **DSH Host 插件实机安装**：plugin_manager install_bundle（本地目录链接）→ application:applied；本会话 PTC SDK 即刻刷新出 link_send/request/status/inbox/bind/task 六工具（无需新会话）。
+- 22:03 实机出站：link_bind（本会话绑 general）→ link_send note 到 a30 → 4s 内 custody（经 ssh://a30 链路）。
+- 22:03–22:04 实机入站：a30 CLI 回 reply → 推送到本插件 → 投递到本会话（followup，source.kind=leo-link）；a30 发 to_role=worker 的 task（无绑定）→ 插件 createSession 新建会话 session-e6c61a1f（cwd /home/dsh）→ 新会话 agent 执行并 link_send reply → a30 收件箱收到「Re:leo-link首个跨机task」。跨 harness 任务闭环 ≈31s（含 LLM 推理）。
+- 22:08 实机 link_request：CLI 直连 4.4s 得 result:ack；插件路径 4s 得 {result:"ack",by:"a30"}（D-017 修复后用后台任务确认）。注意：同一 run_code 内 tool 调用串行执行，等待型工具不能用同一程序里的 bash 做对端动作（已记手册）。
+- 22:12 加固：request 等 ack 的结果补 state:"acked"（node.js/tools 装饰）；全套 80 测试绿（核心 13＋集成 12＋插件 37＋MCP 18）；双机守护进程已重启加载。
+- 22:13 实机复验 link_request：后台任务 5s 后 a30 确认 → {result:"ack",state:"acked",by:"a30"}，≈4s。
+- 22:13 公网评估落盘 docs/PUBLIC-NETWORK.md（D-018）：a30-oray 公网入口 DNS 不解析，当前跨网段靠 SSH 转发；命名隧道与中继为备选。

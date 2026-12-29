@@ -11,3 +11,11 @@
 | 2026-12-29 | MCP 适配器 | `cd packages/mcp && npm test` | 18/18 通过（C1–C8 客户端、M1–M10 服务器），5.8s |
 | 2026-12-29 | 真实 /24 握手扫描（nuomi→192.168.50.0/24，400ms 超时） | `leolink scan --subnet 192.168.50 --timeout 400` | 3.47s 扫完 254 址；无邻居节点 |
 | 2026-12-29 | 多播信标可达性（nuomi，ufw active/INPUT DROP） | tcpdump enp2s0 udp 4821 + 监听脚本 13s | 线上可见 1 包/10s，本机监听收不到 → 入站策略拦截（D-012） |
+| 2026-12-29 | MCP 适配器对真实守护进程（nuomi leolinkd + a30 在线） | `cd packages/mcp && node ../../tests/e2e/mcp_real.mjs` | PASS；listTools 131ms；send→a30 custody 1.1s |
+| 2026-12-29 | DSH 插件单元测试 | `cd packages/dsh-plugin && npm test` | 36/36 通过（client 11、tools 8、deliver 4、config 3、plugin 10），2.1s |
+| 2026-12-29 | 真实 DSH 0.3.0-rc.4 安装加载 | plugin_manager install_bundle → link_status | applied；插件连 /tmp/leolink/nuomi.sock，适配器 caps=[sessions.deliver,sessions.create]，peers a30 rtt 11ms |
+| 2026-12-29 | 真实 DSH 出站／入站／建会话 | link_send→a30；a30 reply→本会话；a30 task→新会话→reply→a30 | note 4s 内 custody；reply 投递 delivered；task 建会话并回 reply 到 a30 收件箱，全程 ≈31s |
+| 2026-12-29 | 真实 DSH link_request 等待 ack | 后台任务 4s 后 a30 确认 | result:"ack" by:"a30"，elapsed 4s（wait_s 40） |
+| 2026-12-29 | 全套回归（ack state 加固后） | 根目录 node --test ＋ 两包 npm test | 80/80（核心 13、集成 12、插件 37、MCP 18） |
+| 2026-12-29 | 真实 DSH link_request（加固后） | 后台任务 5s 后 a30 确认 | {"result":"ack","state":"acked","by":"a30"}，≈4s |
+| 2026-12-29 | 公网入口 a30-oray 可达性（nuomi） | ssh -p 12819 tlf@tw11052hb8198.vicp.fun | DNS 不解析（Name or service not known）；跨网段走 172.25.8.81 SSH 转发 rtt 9ms |

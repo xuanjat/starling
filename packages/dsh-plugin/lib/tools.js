@@ -188,8 +188,10 @@ export function humanMs(ms) {
 export function truncate(s, n) { if (s === undefined || s === null) return s; const str = String(s); return str.length > n ? str.slice(0, n) + '…' : str; }
 
 function fail(e) {
-  const code = e?.code || (e?.name === 'LeolinkError' ? 'LEOLINK_ERROR' : 'ERROR');
-  return { ok: false, error: code, message: e?.message || String(e), ...(HINTS[code] ? { hint: HINTS[code] } : {}) };
+  const code = String(e?.code || (e?.name === 'LeolinkError' ? 'LEOLINK_ERROR' : 'ERROR'));
+  // 守护进程错误码形如 NO_DESTINATION:<machine>，提示按冒号前的基础码查表
+  const base = code.split(':')[0];
+  return { ok: false, error: code, message: e?.message || String(e), ...(HINTS[base] ? { hint: HINTS[base] } : {}) };
 }
 const HINTS = {
   NOT_CONNECTED: '本机 leolinkd 未连接：确认守护进程已启动，或检查插件配置 socketPath',

@@ -10,7 +10,8 @@ export const DELIVER_MODES = ['followup', 'steer', 'inject'];
  * @returns {ReturnType<typeof normalizeConfig>} 见 README.md「配置项」
  */
 export function normalizeConfig(input = {}) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('leo-link 插件配置必须为对象');
+  if (input == null) input = {};
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('leo-link 插件配置必须为对象');
   const c = { ...input };
   const caps = uniq(c.caps || DEFAULT_CAPS);
   c.machine = str(c.machine) || os.hostname();

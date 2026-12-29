@@ -62,7 +62,16 @@ async function main() {
     }
     case 'inbox': {
       const { socket } = await client();
-      const rows = await call(socket, 'inbox.list', { role: flags.role, state: flags.state, limit: flags.limit });
+      if (flags.ack && flags.id) {
+        // 指定 --id 时只确认这一条（D-017：无 --id 的 --ack 会把列表里每条都确认一遍）
+        const rows = await call(socket, 'inbox.list', { limit: 200 });
+        const row = rows.find((r) => r.id === flags.id);
+        if (!row) process.stdout.write(`(no such envelope: ${flags.id})\n`);
+        else log(await call(socket, 'inbox.ack', { id: flags.id, delivered_to: flags['delivered-to'] || 'cli' }));
+        socket.destroy(); break;
+      }
+      const state = flags.state || (flags.ack ? 'pending' : undefined);
+      const rows = await call(socket, 'inbox.list', { role: flags.role, state, limit: flags.limit });
       for (const r of rows) { process.stdout.write(`[${r.state}] ${r.id} from=${r.envelope.from} type=${r.envelope.type} ${r.envelope.subject || ''}\n${r.envelope.body || ''}\n`); if (flags.ack) await call(socket, 'inbox.ack', { id: r.id, delivered_to: flags['delivered-to'] || 'cli' }); }
       if (!rows.length) process.stdout.write('(empty)\n');
       socket.destroy(); break;
@@ -83,7 +92,7 @@ function printHelp() { process.stdout.write(`leolink <cmd> [flags]
   start [--relay] [--home DIR] [--machine NAME] [--role ROLE] [--socket PATH]
   status | peers | queue [--state S] | log [--limit N]
   send --to MACHINE|role:R|cap:C [--to-role R] [--type note|ask|reply|data|task] [--subject S] [--body TEXT] [--at ISO] [--wait S] [--expect ack|reply] [--task JSON] [--re MID]
-  inbox [--role R] [--state pending] [--ack]
+  inbox [--role R] [--state pending|pushed|deferred|delivered] [--ack [--id MID] [--delivered-to X]] [--limit N]
   link --open MACHINE | --close MACHINE
   card [--publish [--to MACHINE]]
   bind --role R [--session ID][--push false][--caps a,b]

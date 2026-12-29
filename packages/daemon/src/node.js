@@ -277,7 +277,7 @@ export class LeolinkNode extends EventEmitter {
     const b = this.store.bundleGet(env.re);
     if (b && ['custody', 'sending', 'queued'].includes(b.state)) { this.store.bundleUpdate(env.re, { state: b.meta?.relayed ? 'done' : 'acked', ack_by: env.from }); this.store.eventPut('ack', { mid: env.re, by: env.from }); this.emit('ack', env.re, env.from); }
     const p = this.pending.get(env.re);
-    if (p && p.expect === 'ack') { this.pending.delete(env.re); p.resolve({ mid: env.re, result: 'ack', by: env.from }); }
+    if (p && p.expect === 'ack') { this.pending.delete(env.re); p.resolve({ mid: env.re, result: 'ack', state: 'acked', by: env.from }); }
   }
   #sendAck(env, via) { try { this.send({ to: env.from, to_role: env.role, type: 'ack', re: env.mid }); } catch (e) { this.log('warn', 'sendAck failed', e.message); } }
   /** 适配器确认投递（API inbox.ack）→ 标记并回 ack 给源。 */

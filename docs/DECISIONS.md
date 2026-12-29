@@ -17,3 +17,6 @@
 | D-013 | 扫描条目 3 段＝/24 展开、4 段＝单机；默认 500ms 超时、并发 32，启动 3s 后首扫、之后每 300s | nuomi 实测 /24 扫完 3.5s（400ms 超时）；频率低到不构成扫描噪声 | 2026-12-29 |
 | D-014 | 房间镜像兜底：`room.mirrorDir` 共享同步夹（Syncthing/rsync/sshfs 皆可），信封原子落盘 `<dir>/<to>/inbox/<mid>.json|.md`，对端巡检扫描验签入箱；ack 也走同一夹 | 离线 WAN 的最后一跳——沿用房间「文件即消息」协议（交付协议 v1.0 通知层），任何文件同步工具都能承载；attempts≥3 且对端不可达时决策器只选 room | 2026-12-29 |
 | D-015 | Linux 多播 membership 按接口加一次（每接口取首个匹配 IPv4），不按地址重复加 | 同接口第二地址 addMembership 报 EADDRINUSE（nuomi enp2s0 双地址实测） | 2026-12-29 |
+| D-016 | MCP 适配器对真实守护进程的 e2e 放在 tests/e2e/mcp_real.mjs；跨包共享依赖用 createRequire(packages/mcp/package.json).resolve() 再动态 import，不在仓库根再装一份 sdk | ESM 按脚本位置解析，tests/ 下 import 不到 packages/mcp/node_modules；仓库根不重复依赖 | 2026-12-29 |
+| D-017 | CLI `inbox --ack` 指定 `--id` 时只确认该条；不带 `--id` 的 `--ack` 只对 pending 列表逐条确认（默认 state=pending） | 实机首测发现旧实现无视 `--id`，把列表里每条（含已 delivered）都再确认一遍，一次发出 6 条 ack | 2026-12-29 |
+| D-018 | 公网通道沿用 SSH 转发（`ssh://` 地址类）为主、Cloudflare 命名隧道 TCP 为备、中继为兜底；不暴露 4820 到公网、不自建穿透 | nuomi⇄a30 跨网段已实测；a30-oray 公网入口当前 DNS 不解析；cloudflared 快速隧道只有 HTTP；详见 docs/PUBLIC-NETWORK.md | 2026-12-29 |

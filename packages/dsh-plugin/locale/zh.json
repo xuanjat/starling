@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "leo-link",
+    "description": "让 agent 通过本机 leolinkd 在跨机器、跨 harness 之间收发 leo-link 激光链路信封（ask／reply／note／data／task）。",
+    "detail": "README.md"
+  }
+}

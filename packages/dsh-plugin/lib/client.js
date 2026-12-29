@@ -245,6 +245,7 @@ export class LeolinkClient extends EventEmitter {
     if (signal?.aborted) throw new LeolinkError('ABORTED', '请求已中止');
     await this.#waitConnected(opts.connectTimeoutMs ?? this.connectTimeoutMs);
     if (signal?.aborted) throw new LeolinkError('ABORTED', '请求已中止');
+    if (this.state === 'closed') throw new LeolinkError('CLOSED', 'leolink client closed');
     if (!this.socket || this.state !== 'connected') throw new LeolinkError('NOT_CONNECTED', 'leolink daemon 未连接：' + this.socketPath);
     const id = randomUUID();
     const timeoutMs = opts.timeoutMs ?? this.requestTimeoutMs;

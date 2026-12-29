@@ -1,0 +1,44 @@
+{
+  "name": "@leolink/dsh-plugin",
+  "description": "leo-link 的 DSH Host 平面插件：注册 link_* 工具，并把 leolinkd 入站信封投递到会话",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib/**/*.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "NOTES-API.md"
+  ],
+  "engines": {
+    "node": ">=22.13",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check index.js && for f in lib/*.js test/*.test.js; do node --check \"$f\" || exit 1; done"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "leo-link",
+    "satellite",
+    "delay-tolerant"
+  ],
+  "license": "Apache-2.0",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
