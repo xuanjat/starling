@@ -1,0 +1,23 @@
+[Unit]
+Description=leolink daemon (%i) — 跨 harness agent 传输层（Murmuration 定向链路层）
+Documentation=file:///home/%i/leo-link/docs/SPEC-leolink-v0.1.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=%i
+Group=%i
+WorkingDirectory=/home/%i
+Environment=HOME=/home/%i
+Environment=LEOLINK_HOME=/home/%i/.leolink
+Environment=LEOLINK_BIN=/home/%i/leo-link/packages/daemon/bin/leolink.js
+EnvironmentFile=-/home/%i/.leolink/leolink.env
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/env node ${LEOLINK_BIN} start
+Restart=always
+RestartSec=3
+# 可从外部救回（R-02）：systemctl restart/stop leolink@<user>，不依赖 dsh-web
+
+[Install]
+WantedBy=multi-user.target

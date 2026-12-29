@@ -1,0 +1,10 @@
+{
+  "name": "@leolink/core",
+  "version": "0.1.0",
+  "description": "leo-link core: identity, envelope LL/1, store, router, link crypto (zero deps)",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "engines": { "node": ">=22.13" },
+  "scripts": { "test": "node --test ../../tests/unit/*.test.js" }
+}

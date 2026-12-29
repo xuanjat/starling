@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+import net from 'node:net';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadConfig, DEFAULTS } from '../src/config.js';
+import { LeolinkNode } from '../src/node.js';
+import { ApiServer } from '../src/api.js';
+import { loadOrCreateIdentity, nodekey } from '../../core/src/identity.js';
+import { Discovery } from '../src/discovery.js';
+
+const argv = process.argv.slice(2);
+const cmd = argv[0] || 'help';
+const flags = parseFlags(argv.slice(1));
+
+function parseFlags(a) { const o = { _: [] }; for (let i = 0; i < a.length; i++) { const t = a[i]; if (t.startsWith('--')) { const k = t.slice(2); const v = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true; o[k] = v; } else o._.push(t); } return o; }
+const overrides = () => ({ home: flags.home, machine: flags.machine, role: flags.role, socketPath: flags.socket, relay: flags.relay ? true : undefined, dbPath: flags.db });
+const log = (o) => process.stdout.write(JSON.stringify(o, null, 2) + '\n');
+
+async function client() {
+  const cfg = loadConfig(overrides());
+  const path = cfg.socketPath;
+  const socket = path.startsWith('tcp://') ? net.connect({ host: '127.0.0.1', port: Number(path.split(':')[2]) }) : net.connect(path);
+  await new Promise((res, rej) => { socket.once('connect', res); socket.once('error', (e) => rej(new Error('DAEMON_DOWN: ' + path + ' (' + e.code + ')。先运行 leolink start'))); });
+  return { socket, cfg };
+}
+function call(socket, method, params = {}) {
+  return new Promise((resolve, reject) => {
+    let buf = ''; const id = Math.random().toString(36).slice(2);
+    const onData = (c) => { buf += c.toString('utf8'); let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); let m; try { m = JSON.parse(line); } catch { continue; } if (m.id === id) { socket.off('data', onData); m.ok ? resolve(m.result) : reject(new Error(m.error)); } } };
+    socket.on('data', onData); socket.on('error', reject);
+    socket.write(JSON.stringify({ id, method, params }) + '\n');
+  });
+}
+
+async function main() {
+  switch (cmd) {
+    case 'help': case undefined: return printHelp();
+    case 'init': {
+      const cfg = loadConfig({ ...overrides(), home: flags.home });
+      const id = loadOrCreateIdentity(cfg.home + '/keys');
+      const file = join(cfg.home, 'config.json');
+      if (!existsSync(file)) writeFileSync(file, JSON.stringify({ machine: cfg.machine, role: cfg.role, listen: { host: flags.host || DEFAULTS.listen.host, port: Number(flags.port) || DEFAULTS.listen.port }, relayClients: flags['relay-client'] ? [flags['relay-client']] : [] }, null, 2) + '\n', { mode: 0o600 });
+      if (!existsSync(cfg.peersFile)) writeFileSync(cfg.peersFile, '{}\n', { mode: 0o600 });
+      return log({ home: cfg.home, machine: cfg.machine, role: cfg.role, pubkey: id.publicKeyHex, nodekey: nodekey(id.publicKeyHex), socket: cfg.socketPath, db: cfg.dbPath, config: file, peers: cfg.peersFile });
+    }
+    case 'start': {
+      const cfg = loadConfig(overrides());
+      const node = new LeolinkNode(cfg); const api = new ApiServer(node, cfg, node.log);
+      await node.start(); await api.start();
+      const shutdown = async (sig) => { node.log('info', 'shutdown', { sig }); await api.stop(); await node.stop(); process.exit(0); };
+      process.on('SIGINT', () => shutdown('SIGINT')); process.on('SIGTERM', () => shutdown('SIGTERM'));
+      break;
+    }
+    case 'status': { const { socket } = await client(); log(await call(socket, 'status')); socket.destroy(); break; }
+    case 'send': {
+      const { socket } = await client();
+      const p = { to: flags.to, to_role: flags['to-role'] || flags.role, type: flags.type || 'note', subject: flags.subject, body: flags.body ?? (flags._[0] ?? undefined), at: flags.at, ttl_s: flags.ttl ? Number(flags.ttl) : undefined, pointer: flags.pointer ? JSON.parse(flags.pointer) : undefined, priority: flags.priority, re: flags.re };
+      if (flags.task) { const t = JSON.parse(flags.task); p.type = 'task'; p.task = t; }
+      if (flags.wait) { const r = await call(socket, 'request', { ...p, wait_s: Number(flags.wait), expect: flags.expect || 'ack' }); log(r); }
+      else log(await call(socket, 'send', p));
+      socket.destroy(); break;
+    }
+    case 'inbox': {
+      const { socket } = await client();
+      const rows = await call(socket, 'inbox.list', { role: flags.role, state: flags.state, limit: flags.limit });
+      for (const r of rows) { process.stdout.write(`[${r.state}] ${r.id} from=${r.envelope.from} type=${r.envelope.type} ${r.envelope.subject || ''}\n${r.envelope.body || ''}\n`); if (flags.ack) await call(socket, 'inbox.ack', { id: r.id, delivered_to: flags['delivered-to'] || 'cli' }); }
+      if (!rows.length) process.stdout.write('(empty)\n');
+      socket.destroy(); break;
+    }
+    case 'peers': { const { socket } = await client(); log(await call(socket, 'peers')); socket.destroy(); break; }
+    case 'log': case 'events': { const { socket } = await client(); for (const e of await call(socket, 'events.tail', { limit: flags.limit || 30 })) process.stdout.write(`${new Date(e.ts).toISOString()} ${e.kind} ${JSON.stringify(e.detail)}\n`); socket.destroy(); break; }
+    case 'queue': { const { socket } = await client(); log(await call(socket, 'queue.list', { state: flags.state, limit: flags.limit })); socket.destroy(); break; }
+    case 'link': { const { socket } = await client(); if (flags.open) log(await call(socket, 'link.open', { machine: flags.open })); else if (flags.close) log(await call(socket, 'link.close', { machine: flags.close })); else log((await call(socket, 'status')).links); socket.destroy(); break; }
+    case 'card': { const { socket } = await client(); if (flags.publish) { log(await call(socket, 'card.publish', { to: flags.to || 'all' })); socket.destroy(); } else  { const cfg = loadConfig(overrides()); log(new LeolinkNode(cfg).card()); } break; }
+    case 'scan': { const cfg = loadConfig(overrides()); const identity = loadOrCreateIdentity(join(cfg.home, 'keys')); const subs = (flags.subnet ? [].concat(flags.subnet) : cfg.discovery?.scan || []); if (!subs.length) die('用法: leolink scan --subnet 192.168.50 [--subnet …] [--port 4820]'); const found = await Discovery.scan({ subnets: subs, port: Number(flags.port) || cfg.listen.port, identity, machine: cfg.machine, role: cfg.role, caps: [], timeoutMs: Number(flags.timeout) || 500, log: () => {}, allowPubkey: (m) => cfg.peers?.[m]?.pubkey || (m === cfg.machine ? identity.publicKeyHex : null) }); for (const f of found) process.stdout.write(JSON.stringify(f) + '\n'); if (!found.length) process.stdout.write('(none found in ' + subs.join(',') + ')\n'); break; }
+    case 'discover': { const secs = Number(flags.seconds) || Number(flags._[0]) || 8; const seen = []; const rows = await Discovery.listen({ seconds: secs, log: () => {}, onBeacon: (i) => { seen.push(i); process.stdout.write(JSON.stringify(i) + '\n'); }, ifFilter: flags.if ? flags.if.split(',') : null }); if (!seen.length) process.stdout.write('(no beacons in ' + secs + 's)\n'); break; }
+    case 'bind': { const { socket } = await client(); log(await call(socket, 'bind', { role: flags.role, sessionId: flags.session, push: flags.push !== 'false', caps: flags.caps ? flags.caps.split(',') : undefined })); socket.destroy(); break; }
+    default: return printHelp();
+  }
+}
+function printHelp() { process.stdout.write(`leolink <cmd> [flags]
+  init [--home DIR] [--machine NAME] [--role ROLE] [--port N]
+  start [--relay] [--home DIR] [--machine NAME] [--role ROLE] [--socket PATH]
+  status | peers | queue [--state S] | log [--limit N]
+  send --to MACHINE|role:R|cap:C [--to-role R] [--type note|ask|reply|data|task] [--subject S] [--body TEXT] [--at ISO] [--wait S] [--expect ack|reply] [--task JSON] [--re MID]
+  inbox [--role R] [--state pending] [--ack]
+  link --open MACHINE | --close MACHINE
+  card [--publish [--to MACHINE]]
+  bind --role R [--session ID][--push false][--caps a,b]
+  discover [--seconds N] [--if eth0,wlan0]   监听 LAN 发现信标（只收不发）` + '\n'); }
+main().catch((e) => { process.stderr.write('error: ' + e.message + '\n'); process.exit(1); });

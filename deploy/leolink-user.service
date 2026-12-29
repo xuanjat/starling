@@ -1,0 +1,16 @@
+[Unit]
+Description=leolink daemon — 跨 harness agent 传输层（Murmuration 定向链路层）
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=LEOLINK_HOME=%h/.leolink
+Environment=LEOLINK_BIN=%h/leo-link/packages/daemon/bin/leolink.js
+EnvironmentFile=-%h/.leolink/leolink.env
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/env node ${LEOLINK_BIN} start
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

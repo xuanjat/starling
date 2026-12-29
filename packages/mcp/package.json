@@ -1,0 +1,24 @@
+{
+  "name": "@leolink/mcp",
+  "version": "0.1.0",
+  "description": "leo-link MCP stdio adapter: expose leolinkd (local JSON-line API) to any MCP-capable harness such as Claude Code, Codex CLI, Gemini CLI, Cursor or DSH",
+  "type": "module",
+  "main": "./src/server.js",
+  "exports": {
+    ".": "./src/server.js",
+    "./client": "./src/client.js"
+  },
+  "bin": {
+    "leolink-mcp": "./bin/leolink-mcp.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node ./bin/leolink-mcp.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  }
+}
