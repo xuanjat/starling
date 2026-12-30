@@ -79,7 +79,7 @@ starling peers --add nuomi --pubkey 302a300506032b657003210052b8010b5ffa32d7cbb8
 | `addresses` | | 拨号候选，按顺序尝试；支持 `tcp://host:port`、`ssh://别名`（守护进程自动建 `ssh -N -L` 转发）。空数组也可以：等对端先连上来，或由发现/节点卡补全。 |
 | `roles` | | 角色标签。`starling send --to-role compute` 会从带该角色、最近可见的那台机器里选。 |
 | `caps` | | 能力标签。`--to-role` 之外还能用 `cap:gpu` 这类能力寻址（取最近可见的前 3 台）。 |
-| `relay` | | 这台机器允许经哪些中继可达（中继名列表）。 |
+| `relay` | | 这台机器允许经哪些中继可达（中继名列表）。可省略：≥ c80e895 在目的地无地址且无人指名中继时，自动用已连上且声明 `relay` 的对端兜底（D-043，`policy.fallbackRelay=false` 可关）。 |
 | `schedule` | | 值守窗口（接触计划）：`[{"dow":[1,2,3,4,5],"start":"09:00","end":"18:00","tz":"Asia/Shanghai"}]`。决策器用它估计对端下次可达时间，退避对齐窗口。 |
 
 ## 4. 验证是否加对了

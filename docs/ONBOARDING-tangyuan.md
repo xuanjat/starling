@@ -57,7 +57,7 @@ node packages\daemon\bin\starling.js peers --add nuomi --pubkey 302a300506032b65
 starling peers --add tangyuan --pubkey <汤圆pubkey> --address tcp://<汤圆IP>:4820 --roles diplomat --caps sessions.deliver
 ```
 
-peers 命令直接写文件，不要求守护进程在跑；改完后若守护进程已启动，重启一次以重新加载。
+peers 命令直接写文件，不要求守护进程在跑；守护进程运行中每 10 s 自动热加载 peers.json（D-045，代码 ≥ 852742c），卡在 UNKNOWN_PEER／NO_DESTINATION 的信件会立即重试，**不必重启**（2026-12-30 饭团加白后未重启导致拒收 12 分钟，就是旧版行为）。
 
 ## 4 启动守护进程
 
@@ -99,6 +99,8 @@ starling send --to tangyuan --type ask --subject "并网首测" --body "收到�
 
 汤圆侧（DSH 会话）：starling_inbox → 读到 ask → starling_send --to nuomi --type reply --re <mid> --body "…"。糯米侧得到 {result:"ack"} 或 reply 即闭环。
 
+2026-12-30 实测补充（第 3–5 步）：插件在 0.2.2-rc.5 上 install_bundle 一次成功、零弹窗、绑定跨重启保留；入站被 Windows 防火墙挡的节点靠 persistentPeers 主动拨出的常驻链路照样收中继信（两跳 fantuan→nuomi→汤圆 30/30，合计 p50 6 ms）。发到没有直连地址的机器（如 fantuan）时，peers.json 里不必手填 `"relay":["nuomi"]`：代码 ≥ c80e895 在目的地无地址、无人指名中继时，自动用「已连上且声明 relay」的对端兜底（D-043）；要关就在 config.json 加 `"policy":{"fallbackRelay":false}`。starling_inbox 若报 `value is not lossless JSON`，是 ≤ d21c8ee 旧版插件的 undefined 键问题（D-044），更新代码重装即可。探针类消息一律 `--to-role probe`，收件箱里成片的探针用 `starling inbox --role probe --ack` 一次清掉。
+
 ## 8 排障速查
 
 | 现象 | 原因 | 处理 |
@@ -107,6 +109,9 @@ starling send --to tangyuan --type ask --subject "并网首测" --body "收到�
 | 连接超时 ETIMEDOUT | 防火墙或不在同一网段 | 第 2 步；ipconfig 确认与糯米地址同段（校园网 172.27.x ↔ tcp://172.27.104.150） |
 | DAEMON_DOWN | 守护进程未启动 | 第 4 步 |
 | starling_status 显示 plugin.connected false | 插件装了但 socket 不对 | 核对 config.json 的 socketPath 或环境变量 STARLING_SOCKET，默认 tcp://127.0.0.1:4819 |
+| starling_inbox／其他 starling_* 工具报 `value is not lossless JSON`（INVALID_TOOL_OUTPUT） | ≤ d21c8ee 的插件返回值含 undefined 键（D-044） | 更新代码到 ≥ d21c8ee，plugin_manager install_bundle 重装，复验 |
+| 发到 fantuan 报 NO_DESTINATION | 目的地无地址且没配 relay（旧版） | ≥ c80e895 自动兜底中继（D-043）；或 peers.json 该机加 \"relay\":[\"nuomi\"]／config.json 加 \"relayClients\":[\"nuomi\"] |
+| 对端刚把自己加进白名单，自己发过去仍被 UNKNOWN_PEER 拒 | 对端守护进程是旧版，未重启不读新 peers.json | 对端更新到 ≥ 852742c（10 s 热加载，D-045）；旧版则重启对端守护进程 |
 | 同一条消息重复出现 | 旧版守护进程的 custody 重发（D-022 已修） | 确认代码含 D-021／D-022（DECISIONS.md），重启守护进程 |
 
 ## 9 协议约定（与房间协议 v1.4 一致）
