@@ -33,3 +33,10 @@
 | 2026-12-30 | E7b WAN 文件（1 MB／10 MB，3 次） | starling send --file vs scp vs rsync | starling 0.8／6.95 s（pull 阶段中位）；scp 0.8／4.39 s；rsync 0.6／6.34 s；sha256 9/9 一致 |
 | 2026-12-30 | E8 投递时延（a30→nuomi to-role general，n=5） | inbox.new→inbox.delivered | 5/6/5/5/6 ms；守护进程 RSS nuomi 121.6 MB、a30 119.2 MB |
 | 2026-12-30 | 全套回归（D-035 后） | node --test --test-concurrency=1 核心＋集成 | 32/32 绿 |
+| 2026-12-30 20:36 | E10a LAN 真机（nuomi→tangyuan，Windows／DSH 0.2.2，校园网 172.27/16，n=50） | starling send note→custody 账本事件 | p50 5／p95 7／max 8 ms，route direct |
+| 2026-12-30 20:37 | E10b LAN 真机（nuomi→fantuan，IPv6 link-local，n=50） | 同上 | p50 5／p95 7／max 12 ms，route direct |
+| 2026-12-30 20:38 | E10c 反向（fantuan→nuomi to-role probe，n=30） | fantuan 账本 send→custody | p50 2／p95 4／max 6 ms |
+| 2026-12-30 20:39 | E10d 文件（nuomi→fantuan，D-040 前） | starling send --file vs scp | starling 1 MB 33 ms／10 MB 361 ms／100 MB 9560 ms（10.5 MB/s）；scp 0.22／0.39／1.11 s；sha256 3/3 一致 |
+| 2026-12-30 20:43 | E10d 文件（D-040 后，同机同尺寸新文件） | 同上，CSV 落 e10d_file_fantuan.csv | starling 31／250／2600 ms（1 MB 32.3、10 MB 40、100 MB 38.5 MB/s）；scp 0.223／0.459／1.127 s；sha256 3/3 一致 |
+| 2026-12-30 20:43 | E10e RTT 采样（60 s，每 2 s） | status rttMs | tangyuan min/med/max 2/5/9 ms（n=30）；fantuan 1/2/2 ms（n=30） |
+| 2026-12-30 20:41 | 全套回归（D-040 后） | node --test 核心＋集成（含 relay） | 核心 13/13、集成 19/19 绿 |

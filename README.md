@@ -89,6 +89,8 @@ node packages/daemon/bin/starling.js queue --state queued ; events ; peers ; car
 - Linux 系统级（nuomi，有 sudo，无 systemd --user）：`deploy/starling@.service` → `starling@dsh`，`~/.starling/starling.env` 可覆盖 `STARLING_BIN`。
 - Linux 用户级（a30，linger）：`deploy/starling-user.service`。
 - 步骤见 `deploy/README.md`。已部署：nuomi（Ubuntu 26.04 / Node 24）⇄ a30（Node 22.22.1），RTT 10–21 ms，rss 77 MB。
+- 邻机只有 IPv6 link-local 时地址写成 `tcp://[fe80::…%enp2s0]:4820`（D-038），`listen.host` 用 `"::"`（D-041）；示例见 `docs/ONBOARDING-fantuan.md`。
+- Windows 对端（DSH 0.2.2-rc.5）：`docs/ONBOARDING-tangyuan.md`（主动拨出＋`persistentPeers`，入站防火墙可后补）。
 
 ## 7. 安全与红线
 
@@ -115,6 +117,8 @@ deploy/            systemd 单元与部署说明
 
 M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuomi⇄a30 经 SSH 转发，含离线补送与链路自愈）、LAN 发现（多播信标＋握手扫描）、房间镜像兜底、MCP 适配器（官方 SDK，对真实守护进程 e2e 通过）、**DSH Host 插件已在真实 DSH 0.3.0-rc.4 上安装并实机验证**（出站、入站投递到本会话、跨机 task 自动建会话并回执、starling_request 等待 ack）。测试：核心 13 ＋ 集成 18 ＋ 插件 39 ＋ MCP 19 ＝ 89 全绿；CLI e2e（含 3MB 文件）与跨机 e2e 通过。2026-12-30 午间增补（D-023）：`send --file` 文件本体经同一链路分块拉取（发送方只给 shareRoots 内且被已投递信封引用的文件），真实跨机 nuomi→a30 10MB 经 SSH 转发 11.3s 送达、sha256 一致；顺手修掉 deepMerge 嵌套配置共享缺陷（D-024）。2026-12-30 增补：nuomi 已切到局域网配置（listen 0.0.0.0:4820，ufw 放行 4820/tcp 与 4821/udp，每 5 分钟扫描 192.168.50／192.168.0）；修掉两处实机才暴露的问题——`starling card` 驻留进程每 15s 拨号（D-021）、直达 custody 每 30 分钟重发（D-022）；CLI 新增 `init --public/--scan`、`peers --add/--remove`（文件级）、`start --detach`；插件去掉 engines.dsh 以兼容汤圆 0.2.2-rc.5；Windows 并网指南 docs/ONBOARDING-tangyuan.md。测试：核心 13 ＋ 集成 14 ＋ 插件 38 ＋ MCP 18 ＝ 83 全绿。2026-12-30 晚：GitHub 独立仓已建立并推送——https://github.com/xuanjat/starling（公开，Apache-2.0，main=2197e2a，156 个树条目，nuomi 经 deploy key 推送）。待办：汤圆并网（用户已拍板稍后开机）、客户端面板。
 
+三节点真局域网（2026-12-30 晚）：nuomi（lead）⇄ fantuan（provider，IPv6 link-local，custody p50 5 ms、RTT 1 ms）⇄ tangyuan（Windows 11／DSH 0.2.2-rc.5，校园网，custody p50 5 ms、RTT 2 ms），100 MB 文件 2.6 s（38.5 MB/s，D-040 后）。a30 节点按指令停用（他人占用）。
+
 ## 10. 论文与实验（2026-12-30）
 
 - 论文：`paper/main.pdf`（IEEEtran journal，10 页，41 篇参考文献）；源码 `paper/main.tex`，所有测量值来自 `paper/numbers.tex`（142 个宏），宏→CSV→行选择器→文件 sha256 的追溯表在 `paper/evidence/claims.csv`，不手写任何数字。
@@ -122,6 +126,7 @@ M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuom
 - 实验数据：`experiments/results/e1_latency_payload.csv`（330 行）、`e2_routes.csv`（320）、`e3_offline_tolerance.csv`、`e4_throughput.csv`、`e5_routing_sim.csv`（1159）、`e6_discovery.csv`、`e7a_wan.csv`／`e7b_wan.csv`／`e7c_rss.csv`、`e8_dispatch_wan.csv`、`e9_crypto_cost.csv`。
 - 复现：`node experiments/run.mjs loopback`（E1–E9，串行）→ 双机在线时 `node experiments/wan.mjs` → `~/miniconda3/envs/plot/bin/python experiments/plot.py` → `python3 paper/evidence/gen_numbers.py` → `cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main`。
 - 白名单（添加对端）操作指南：`docs/WHITELIST.md`。
+- 真机 LAN：`experiments/results/e10_real_lan.csv`、`e10c_reverse.csv`、`e10d_file_fantuan.csv`、`e10e_rtt.csv`（脚本 `experiments/lan.mjs`，`STARLING_EXP_ONLY=E10a,…` 选跑）。
 
 ## 11. 许可证
 

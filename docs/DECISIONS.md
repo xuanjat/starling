@@ -62,6 +62,10 @@
 | D-035 | MidAllocator 的单调逻辑钟初值从账本 `meta.mid.last` 恢复（构造时 `seed > alloc.last` 则采纳），每次 send 后写回 | D-033／D-034 让回环测试 1 s 内跑完，T6 重启 A 后逻辑钟归零，同一秒再次发出与 T4 相同的 mid（nuomi-lead-…T144304），B 的持久收件箱判重不分发 → T12 在全套里稳定失败。mid 必须全局唯一且单调，不能依赖进程寿命 |
 | D-036 | 本地投递事件 `inbox.delivered`（confirmDelivered 时写账本） | E8 需要「入箱→投递」时延；`inbox.ack` 是对端 ack 信封到达事件，不是本地投递 |
 | D-037 | 论文数字全部由 `paper/evidence/gen_numbers.py` 从 `experiments/results/*.csv` 生成 `paper/numbers.tex`（142 宏）＋ `claims.csv`（宏→CSV→选择器→sha256）；LaTeX 宏名不含数字 | 正文不手写任何测量值；`\newcommand{\eFiveMicroResolve10}` 会被解析为 `\eFiveMicroResolve`＋正文 10 → “Missing \begin{document}” |
+| D-038 | `parseAddress` 接受 `tcp://[fe80::xxxx%enp2s0]:4820`：方括号 IPv6＋scope id，host 去括号后再拨号 | 只有 IPv6 link-local 可达的邻机（饭团）没有可写的 IPv4 字面地址；Node `net.connect` 对 scoped 地址实测可连，`isIP('fe80::1%enp2s0')=6` |
+| D-039 | 发送侧在拿到 custody 时写账本事件 `custody {mid, by, route, ms=now-created_ts}` | 原先只 log/emit 不落账本，发送侧无法按 send→custody 计时；E10a/b 的时延分布全靠它 |
+| D-040 | 载荷发送侧按块 `readSync`，文件句柄按路径缓存（size 变或闲置 120 s 重开），`stop()` 时统一关闭 | 原先每块 `readFileSync` 整文件再 subarray：100 MB×200 块＝20 GB 读放大，1 GbE 实测只有 10.5 MB/s；改后同文件 2.6 s（38.5 MB/s） |
+| D-041 | 只有 IPv6 地址的节点 `listen.host` 必须 `'::'`（双栈）；IPv4 入站走 v4-mapped 地址照常 | 饭团对糯米只暴露 link-local IPv6；nuomi 同步改为 `'::'` 后 192.168.50.20:4820 的 IPv4 入站实测仍可连 |
 
 - **实验口径补充**：E3 both-restart 的 warm 包以 custody（而非 link.up）为前置；E5 微基准 `chooseRoute` ≈306 µs 的主因是 ETA 估算里的时区运算每次重算，属实现细节，不代表算法复杂度。
 - **WAN 口径**：E7a 的 p50 在四次运行里 5.4–15.4 ms 波动（校园链路负载），论文报最终完整运行 11.4 ms 并注明；E7b starling 取接收端 pull 阶段中位数，scp／rsync 取墙钟中位数，每次用新随机文件（D-028 去重会把同文件第 2/3 次记 0 ms）。

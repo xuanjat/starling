@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync, copyFileSync, readFileSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync, copyFileSync, readFileSync, openSync, readSync, closeSync } from 'node:fs';
 import { basename, dirname, join, resolve as resolvePath, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { pipeline } from 'node:stream';
@@ -22,7 +22,11 @@ export class PayloadManager {
     for (const d of [this.inboxDir, this.outboxDir]) mkdirSync(d, { recursive: true });
     this.active = new Map(); // sha256 → Promise
     this.waiters = new Map(); // pull id → {resolve, reject, timer}
+    this.handles = new Map(); // path → {fd, size, ts}（D-040：按块 readSync，句柄复用，120 s 闲置后重开）
   }
+
+  /** 关闭全部出站文件句柄（节点 stop 时调用）。 */
+  closeHandles() { for (const h of this.handles.values()) { try { closeSync(h.fd); } catch {} } this.handles.clear(); }
 
   /** 本机路径是否在允许分享的根目录内（解析后的真实路径）。 */
   shareable(path) {
@@ -59,8 +63,14 @@ export class PayloadManager {
     const offset = Number(req.offset) || 0, len = Math.min(Number(req.len) || this.cfg.payload.chunkBytes, this.cfg.payload.chunkBytes);
     if (offset >= st.size) { try { link.send({ op: 'pull_ok', id: req.id, offset, data: '', total: st.size, eof: true }); } catch {} return; }
     const n = Math.min(len, st.size - offset);
-    const data = readFileSync(req.path, { encoding: null, flag: 'r' }).subarray(offset, offset + n);
-    try { link.send({ op: 'pull_ok', id: req.id, offset, data: data.toString('base64'), total: st.size, eof: offset + n >= st.size }); } catch (e) { this.log('debug', 'pull_ok send failed', e.message); }
+    // D-040：每块只读 n 字节。原先每块 readFileSync 整文件再 subarray，100 MB×200 块＝20 GB 读放大，1 GbE 实测只有 10.5 MB/s。
+    let h = this.handles.get(req.path);
+    if (h && (h.size !== st.size || Date.now() - h.ts > 120000)) { try { closeSync(h.fd); } catch {} this.handles.delete(req.path); h = null; }
+    if (!h) { h = { fd: openSync(req.path, 'r'), size: st.size, ts: Date.now() }; this.handles.set(req.path, h); }
+    h.ts = Date.now();
+    const buf = Buffer.allocUnsafe(n); const read = readSync(h.fd, buf, 0, n, offset);
+    const data = read === n ? buf : buf.subarray(0, read);
+    try { link.send({ op: 'pull_ok', id: req.id, offset, data: data.toString('base64'), total: st.size, eof: offset + read >= st.size }); } catch (e) { this.log('debug', 'pull_ok send failed', e.message); }
   }
 
   onChunk(obj) { const w = this.waiters.get(obj.id); if (!w) return; this.waiters.delete(obj.id); clearTimeout(w.timer); if (obj.op === 'pull_err') w.reject(new Error(obj.error || 'PULL_ERR')); else w.resolve(obj); }

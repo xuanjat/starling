@@ -8,29 +8,33 @@
 
 | 项 | 值 |
 | --- | --- |
-| 糯米 LAN 地址 | tcp://192.168.50.20:4820（备用 tcp://192.168.0.4:4820） |
+| 糯米地址 | 校园网段（汤圆在 172.27.0.0/16，用这个）：tcp://172.27.104.150:4820；家用网段备用 tcp://192.168.50.20:4820、tcp://192.168.0.4:4820 |
 | 糯米公钥（pubkey） | 302a300506032b657003210052b8010b5ffa32d7cbb8b58431f9b58a5e704f7919f22523c60a4a7d0f40f628 |
 | 糯米角色 | machine nuomi，role lead |
 | 协议 | SL/1（Ed25519 身份＋X25519 临时密钥＋ChaCha20-Poly1305） |
-| 糯米已做 | 监听 0.0.0.0:4820；ufw 放行 4820/tcp 与 4821/udp；每 5 分钟扫描 192.168.50 与 192.168.0 两个网段（发现汤圆信标后会出现在 nuomi 的 peers 里，source=lan，但白名单仍要手动加） |
+| 糯米已做 | 监听 0.0.0.0:4820；ufw 放行 4820/tcp 与 4821/udp；每 5 分钟扫描 192.168.50、192.168.0 与 172.27.159 三个网段（发现汤圆信标后会出现在 nuomi 的 peers 里，source=lan，但白名单仍要手动加） |
 | 汤圆需自报 | 本机局域网 IPv4（ipconfig）、Node 版本（node -v，需 ≥ 22.13） |
 
-代码获取：从糯米 /home/dsh/workspace/ds-localLLM/starling 复制整目录到 D:\ds_workspace\ds01\starling（排除 node_modules、.git、research）；GitHub xuanjat/starling 建成后可改为 git clone。零运行时依赖，core／daemon 不需要 npm install。
+代码获取：git clone https://github.com/xuanjat/starling.git D:\ds_workspace\ds01\starling；没有 git（winget 装 git 也要 UAC）就从仓库页 Code→Download ZIP 解压到同一路径（main.zip 约 1.5 MB，2026-12-30 汤圆实测）。零运行时依赖，core／daemon 不需要 npm install。
+
+Node：若 where node 为空，winget install OpenJS.NodeJS.LTS 需要管理员 UAC 确认（tlf 批准后机装到 C:\Program Files\nodejs）；用户级 ZIP 解压到 %LOCALAPPDATA%\Programs\nodejs 也可，但不要两份并存。2026-12-30 汤圆机装 v26.15.1 实测可用。
 
 ## 1 生成身份与配置
 
 ```bat
 cd D:\ds_workspace\ds01\starling
-node packages\daemon\bin\starling.js init --machine tangyuan --role diplomat --public tcp://<本机IP>:4820 --scan 192.168.50
-type %USERPROFILE%\.starling\id_ed25519.pub.hex
+node packages\daemon\bin\starling.js init --machine tangyuan --role diplomat --public tcp://<本机IP>:4820 --scan <本机IP前三段>
+type %USERPROFILE%\.starling\keys\id_ed25519.pub.hex
 ```
 
-- 默认 home 为 %USERPROFILE%\.starling（config.json、peers.json、id_ed25519.pem、id_ed25519.pub.hex、starling.db）。
+- 默认 home 为 %USERPROFILE%\.starling（config.json、peers.json、keys\id_ed25519.pem、keys\id_ed25519.pub.hex、starling.db）。--scan 只用于发现同网段的其他节点，不在扫描段内（如校园网 DHCP 漂移）不影响直连，靠手动白名单。
 - init 默认 listen 0.0.0.0:4820；Windows 下本地 API socket 自动为 tcp://127.0.0.1:4819（插件客户端同样默认此值，无需配置）。
 - 参数必须放在子命令之后：`starling init --machine …`，不能写成 `starling --machine … init`。
 - 把 pub.hex 的 64 位十六进制原样发给糯米（这不是秘密）。
 
 ## 2 防火墙（管理员 PowerShell）
+
+先不做也可以：第 4 步让汤圆守护进程主动拨糯米（出站不经入站规则），链路即可建立。只有需要糯米／其他节点主动拨汤圆时再做本步。
 
 ```powershell
 New-NetFirewallRule -DisplayName "starling SL/1" -Direction Inbound -Protocol TCP -LocalPort 4820 -Action Allow
@@ -44,7 +48,7 @@ New-NetFirewallRule -DisplayName "starling discovery" -Direction Inbound -Protoc
 汤圆侧：
 
 ```bat
-node packages\daemon\bin\starling.js peers --add nuomi --pubkey 302a300506032b657003210052b8010b5ffa32d7cbb8b58431f9b58a5e704f7919f22523c60a4a7d0f40f628 --address tcp://192.168.50.20:4820 --roles lead --caps coordination
+node packages\daemon\bin\starling.js peers --add nuomi --pubkey 302a300506032b657003210052b8010b5ffa32d7cbb8b58431f9b58a5e704f7919f22523c60a4a7d0f40f628 --address tcp://172.27.104.150:4820 --roles lead --caps coordination
 ```
 
 糯米侧（由糯米执行，<汤圆IP> 与 <汤圆pubkey> 由汤圆自报）：
@@ -56,6 +60,8 @@ starling peers --add tangyuan --pubkey <汤圆pubkey> --address tcp://<汤圆IP>
 peers 命令直接写文件，不要求守护进程在跑；改完后若守护进程已启动，重启一次以重新加载。
 
 ## 4 启动守护进程
+
+先在 %USERPROFILE%\.starling\config.json 顶层加 "persistentPeers": ["nuomi"]（守护进程会主动拨 nuomi 并在断线后自动重连），然后：
 
 ```bat
 node packages\daemon\bin\starling.js start --detach
@@ -81,7 +87,7 @@ schtasks /Create /TN "starling" /SC ONLOGON /RL LIMITED /TR "\"<node 全路径>\
 plugin_manager action=install_bundle target=D:\ds_workspace\ds01\starling\packages\dsh-plugin
 ```
 
-安装后本会话即出现六个 link_* 工具（糯米 0.3.0-rc.4 实测既有会话立即可见）。调用 starling_status：应返回 machine tangyuan、plugin.connected true。0.2.2-rc.5 若宿主没有 sessionController，插件自动退化为「只收发不投递」：入站消息留在收件箱，由会话主动 starling_inbox 拉取并 starling_send 回复，不会自动注入会话，也不会新建会话。
+安装后本会话即出现六个 starling_* 工具（糯米 0.3.0-rc.4 实测既有会话立即可见）。调用 starling_status：应返回 machine tangyuan、plugin.connected true。0.2.2-rc.5 若宿主没有 sessionController，插件自动退化为「只收发不投递」：入站消息留在收件箱，由会话主动 starling_inbox 拉取并 starling_send 回复，不会自动注入会话，也不会新建会话。
 
 ## 7 首测（两侧配合）
 
@@ -98,7 +104,7 @@ starling send --to tangyuan --type ask --subject "并网首测" --body "收到�
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
 | status 的 peers 里 nuomi link false，事件 link.down error HANDSHAKE_REJECTED | 任一侧白名单公钥不匹配 | 对照 pub.hex 原文重做第 3 步 |
-| 连接超时 ETIMEDOUT | 防火墙或不在同一网段 | 第 2 步；ipconfig 确认 192.168.50.x 或 192.168.0.x |
+| 连接超时 ETIMEDOUT | 防火墙或不在同一网段 | 第 2 步；ipconfig 确认与糯米地址同段（校园网 172.27.x ↔ tcp://172.27.104.150） |
 | DAEMON_DOWN | 守护进程未启动 | 第 4 步 |
 | starling_status 显示 plugin.connected false | 插件装了但 socket 不对 | 核对 config.json 的 socketPath 或环境变量 STARLING_SOCKET，默认 tcp://127.0.0.1:4819 |
 | 同一条消息重复出现 | 旧版守护进程的 custody 重发（D-022 已修） | 确认代码含 D-021／D-022（DECISIONS.md），重启守护进程 |

@@ -1,0 +1,4 @@
+part,peer,mb,bytes,prep_ms,starling_ms,wall_ms,sha_ok,scp_s,scp_sha_ok,mb_s
+E10d,fantuan,1,1048576,4,31,830,true,0.223,true,32.3
+E10d,fantuan,10,10485760,34,250,1742,true,0.459,true,40
+E10d,fantuan,100,104857600,215,2600,5423,true,1.127,true,38.5

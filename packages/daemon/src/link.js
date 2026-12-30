@@ -102,7 +102,14 @@ export class Link extends EventEmitter {
     return link;
   }
 }
-export function parseAddress(address) { const m = /^(tcp|ssh):\/\/([^:/]+):(\d+)$/.exec(address); if (!m) throw new Error('BAD_ADDRESS:' + address); return { proto: m[1], host: m[2], port: Number(m[3]) }; }
+// D-038: IPv6 literal must be bracketed, scope id allowed: tcp://[fe80::c225:a5ff:fecb:265d%enp2s0]:4820
+export function parseAddress(address) {
+  let m = /^(tcp|ssh):\/\/(\[[^\]]+\]):(\d+)$/.exec(address);
+  if (m) return { proto: m[1], host: m[2].slice(1, -1), port: Number(m[3]), v6: true };
+  m = /^(tcp|ssh):\/\/([^:/\[\]]+):(\d+)$/.exec(address);
+  if (!m) throw new Error('BAD_ADDRESS:' + address);
+  return { proto: m[1], host: m[2], port: Number(m[3]) };
+}
 export function connectTcp(address, timeoutMs) {
   const { host, port } = parseAddress(address);
   return new Promise((resolve, reject) => {

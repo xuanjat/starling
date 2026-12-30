@@ -57,6 +57,7 @@ this.alloc = new MidAllocator(cfg.tz);
     for (const t of this.timers) clearInterval(t);
     if (this.discovery) { this.discovery.stop(); this.discovery = null; }
     this.links.closeAll();
+    this.payload?.closeHandles?.(); // D-040
     if (this.listening) await new Promise((r) => this.listening.close(r));
     this.store.eventPut('node.stop', {}); this.store.close(); this.started = false;
   }
@@ -164,6 +165,7 @@ this.alloc = new MidAllocator(cfg.tz);
           const terminal = env.type === 'ack' || env.type === 'card'; // ack/card 不需要再被确认：custody 即终态
           this.store.bundleUpdate(b.id, { state: cur?.state === 'acked' || cur?.state === 'done' ? cur.state : alreadyThere || terminal ? 'done' : 'custody', custody_by: link.remoteMachine, next_try_ts: 0, last_error: null, meta: { ...b.meta, via: link.remoteMachine, route: route.kind } });
           this.log('info', 'custody', { mid: env.mid, by: link.remoteMachine, route: route.kind });
+          this.store.eventPut('custody', { mid: env.mid, by: link.remoteMachine, route: route.kind, ms: Date.now() - (b.created_ts || Date.now()) }); // D-039：custody 入账本，供对端/实验按 send→custody 计时
           this.emit('custody', env.mid, link.remoteMachine);
         } else this.#retry(b, c?.error || 'NO_CUSTODY', Boolean(c?.retryNow));
       } catch (e) { this.custodyWaiters.delete(env.mid); this.#retry(b, e.message); link.close('send_error'); break; }
