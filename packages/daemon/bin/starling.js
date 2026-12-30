@@ -111,7 +111,7 @@ async function main() {
         }
         mkdirSync(dirname(cfg.peersFile), { recursive: true, mode: 0o700 });
         writeFileSync(cfg.peersFile, JSON.stringify(cur, null, 2) + '\n', { mode: 0o600 });
-        process.stderr.write('已写入 ' + cfg.peersFile + '（守护进程若在运行，重启后生效；或用 starling card --publish 同步节点卡）\n');
+        process.stderr.write('已写入 ' + cfg.peersFile + '（运行中的守护进程 10 s 内自动热加载，D-045；也可用 starling card --publish 同步节点卡）\n');
         return log(cur);
       }
       const { socket } = await client(); log(await call(socket, 'peers')); socket.destroy(); break;

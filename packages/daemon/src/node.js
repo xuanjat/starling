@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import net from 'node:net';
+import { statSync, readFileSync } from 'node:fs';
 import { loadOrCreateIdentity, verifyHex, nodekey } from '../../core/src/identity.js';
 import { openStore } from '../../core/src/store.js';
 import { MidAllocator, makeEnvelope, signEnvelope, verifyEnvelope, validateEnvelope, summaryForSession, toRoomText, TYPES } from '../../core/src/envelope.js';
@@ -14,6 +15,7 @@ import { PayloadManager } from './payload.js';
 
 /** starlingd 核心：发射器（outbox loop）、接收器（listener + inbound）、决策器（routing/dispatch）。 */
 export class StarlingNode extends EventEmitter {
+  #peersMtime = -1;
   constructor(cfg) {
     super(); this.cfg = cfg; this.log = makeLogger(cfg.logLevel);
     ensureHome(cfg);
@@ -38,7 +40,7 @@ this.alloc = new MidAllocator(cfg.tz);
   }
   async start() {
     if (this.started) return; this.started = true;
-    this.#loadPeers();
+    this.#peersMtime = -1; if (!this.#reloadPeersIfChanged(true)) this.#loadPeers(); // 文件不存在/坏掉时沿用启动时 cfg.peers
     this.links.start();
     this.listening = net.createServer((socket) => this.#accept(socket).catch((e) => this.log('debug', 'accept failed', e.message)));
     await new Promise((res, rej) => { this.listening.once('error', rej); this.listening.listen(this.cfg.listen.port, this.cfg.listen.host, res); });
@@ -325,8 +327,28 @@ this.alloc = new MidAllocator(cfg.tz);
   }
   /** 手动触发一次巡检（测试/CLI 用）。 */
   async sweep() { return this.#housekeeping(); }
+  /** D-045：peers.json 热加载——CLI peers --add 改文件后不必重启（2026-12-30 饭团中继拒收 tangyuan 两信即因守护进程未重启）。 */
+  #reloadPeersIfChanged(force = false) {
+    const file = this.cfg.peersFile; if (!file) return false;
+    let st; try { st = statSync(file); } catch { return false; }
+    if (!force && st.mtimeMs === this.#peersMtime) return false;
+    this.#peersMtime = st.mtimeMs;
+    let parsed; try { parsed = JSON.parse(readFileSync(file, 'utf8') || '{}'); } catch (e) { this.log('warn', 'peers.json 解析失败，沿用旧表', { error: e.message }); return false; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { this.log('warn', 'peers.json 顶层须为对象，沿用旧表'); return false; }
+    const before = new Set(Object.keys(this.cfg.peers || {}));
+    this.cfg.peers = parsed;
+    this.#loadPeers();
+    const added = Object.keys(parsed).filter((m) => !before.has(m));
+    this.store.eventPut('peers.reload', { count: Object.keys(parsed).length, added });
+    this.log('info', 'peers reloaded', { count: Object.keys(parsed).length, added });
+    return true;
+  }
   async #housekeeping() {
     const now = Date.now();
+    if (this.started && this.#reloadPeersIfChanged()) {
+      // 新对端入表后，之前因 UNKNOWN_PEER／NO_DESTINATION 卡住的信件立即重试
+      for (const b of this.store.bundleList({ state: 'queued', limit: 500 })) if (String(b.last_error || '').includes('UNKNOWN_PEER') || b.last_error === 'NO_DESTINATION') this.store.bundleUpdate(b.id, { next_try_ts: now });
+    }
     this.store.noncePurge(now - 700_000);
     for (const m of this.links.persistent) if (!this.links.up(m)) this.links.acquire(m, { reason: 'persistent' }).catch(() => {});
     // custody 超时只对「中继/房间代持」的副本改路（D-022）；目的地本人已持久收件则不再重发，等其会话 ack
