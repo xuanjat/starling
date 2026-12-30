@@ -26,3 +26,4 @@
 | 2026-12-30 | 载荷回环吞吐（T14d） | 20MB 随机文件 sendFile→pull，512KB stop-and-wait | 409ms（≈49MB/s），sha256 一致 |
 | 2026-12-30 | 跨机载荷（nuomi→a30，ssh://a30 转发链路，RTT 11–33ms） | `leolink send --to a30 --file <10MB>` | payload.ready ms=11304（≈0.93MB/s），a30 本地 sha256 一致；墙钟 11.8s（含 0.5s 轮询粒度） |
 | 2026-12-30 | 全套回归（D-023／D-024 后） | node --test 核心＋集成；插件 npm test；MCP npm test；cli_e2e.sh | 31/31＋38/38＋18/18＋e2e PASS |
+| 2026-12-30 | 全套回归（含 file 参数用例） | 核心＋集成 31/31；插件 39/39；MCP 19/19 | 合计 89 绿 |
