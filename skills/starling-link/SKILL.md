@@ -16,7 +16,8 @@ description: 跨设备、跨 harness 的 agent 数据传输层（starling，LEO 
 - `starling_request`：发 ask 并等待 ack/reply（`wait_s` ≤ 300）。
 - `starling_inbox`：列收件箱；处理后 `ack` 它（ack 会回流到发方的发件箱）。
 - `starling_bind`：把本会话绑到某角色（`push: true`）以接收推送；默认角色 general。
-- `starling_peers`：白名单与节点卡（添加对端见仓库 docs/WHITELIST.md）。
+- `starling_task`：给对端派任务（title＋prompt）；对端有 sessions.create 能力时自动建会话执行并回执，否则进收件箱等人工拉取。
+- 白名单与节点卡：CLI `starling peers`（添加对端见仓库 docs/WHITELIST.md；守护进程每 10 s 热加载）。
 
 ## 铁律
 - 探针/实验消息一律 `to_role: "probe"`，不要发 general（会被推进工作会话）。
