@@ -19,3 +19,7 @@
 | 2026-12-29 | 全套回归（ack state 加固后） | 根目录 node --test ＋ 两包 npm test | 80/80（核心 13、集成 12、插件 37、MCP 18） |
 | 2026-12-29 | 真实 DSH link_request（加固后） | 后台任务 5s 后 a30 确认 | {"result":"ack","state":"acked","by":"a30"}，≈4s |
 | 2026-12-29 | 公网入口 a30-oray 可达性（nuomi） | ssh -p 12819 tlf@tw11052hb8198.vicp.fun | DNS 不解析（Name or service not known）；跨网段走 172.25.8.81 SSH 转发 rtt 9ms |
+| 2026-12-30 | link.up 刷屏根因复现 | `leolink card` 旧实现驻留进程 | nuomi 事件 03:14:32–03:15:17Z 每 15s 一条 link.up reason persistent rttMs null；修复后 T13b 断言 0 条新增 |
+| 2026-12-30 | 直达 custody 重发实机记录 | events 与 a30 inbox.dup | a30 侧 17:16、17:46、18:16、18:46Z 各一次 dup；nuomi attempts 27；修复后 T13 断言超时后仍 custody、无 custody.timeout |
+| 2026-12-30 | 全套回归（D-021／D-022 后） | node --test tests/unit/*.test.js tests/integration/*.test.js | 27/27，8.1s |
+| 2026-12-30 | /24 网段扫描（nuomi，192.168.50） | leolink scan --timeout 400 | 3.47s 扫完，暂无其他节点（a30 在另一网段） |

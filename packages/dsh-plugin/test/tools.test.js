@@ -119,7 +119,7 @@ test('link_status：节点、对端、计数与插件健康', async (t) => {
   assert.equal(r.node.machine, 'alpha'); assert.equal(r.node.uptimeS, 42); assert.equal(r.node.relay, false);
   assert.deepEqual(r.peers, [{ machine: 'beta', roles: ['general', 'researcher'], caps: ['sessions.deliver'], link: true, rttMs: 12, lastSeenAgoS: 0, nextWindowInS: null }]);
   assert.deepEqual(r.outbox, { queued: 2 }); assert.deepEqual(r.inbox, {}); assert.deepEqual(r.links, { beta: 'up' });
-  assert.equal(r.plugin.connected, true); assert.equal(r.plugin.socketPath, client.socketPath); assert.equal(r.plugin.stats.delivered, 3); assert.equal(r.plugin.stats.requests, 2); // ping + status
+  assert.equal(r.plugin.connected, true); assert.equal(r.plugin.socketPath, client.socketPath); assert.equal(r.plugin.stats.delivered, 3); assert.equal(r.plugin.stats.requests, 3); // adapter.caps + ping + status
   for (let i = 0; i < 40; i++) daemon.state.peers.push({ machine: 'p' + i, roles: [], caps: [], link: false });
   const r2 = await byName.link_status.execute({}, { signal: new AbortController().signal });
   assert.equal(r2.peers.length, 30, 'peers 最多 30 条');

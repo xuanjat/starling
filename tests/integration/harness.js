@@ -16,8 +16,8 @@ export function cleanup() { for (const d of homes) { try { rmSync(d, { recursive
 /** 预生成 home 与身份（与节点 start 时 loadOrCreateIdentity 同一把钥匙）。 */
 export function ident(name, peers = {}) { const home = makeHome(name, peers); const id = loadOrCreateIdentity(join(home, 'keys')); return { name, home, pubkey: id.publicKeyHex }; }
 export function peerEntry({ addresses, roles, caps, relay, schedule, pubkey }) { return { pubkey, addresses: addresses || [], roles: roles || [], caps: caps || [], relay: relay || [], schedule: schedule || [] }; }
-export async function startNode({ name, role = 'lead', port, home, relay = false, relayClients = [], room = null, logLevel = process.env.LEOLINK_TEST_LOG || 'warn', schedule = [], socketPath, policy, discovery }) {
-  const cfg = loadConfig({ home, machine: name, role, listen: { host: '127.0.0.1', port }, relay: relay ? { enabled: true } : undefined, relayClients, room, schedule, logLevel, socketPath: socketPath || join(home, name + '.sock'), policy, discovery: discovery || { enabled: false } });
+export async function startNode({ name, role = 'lead', port, home, relay = false, relayClients = [], room = null, logLevel = process.env.LEOLINK_TEST_LOG || 'warn', schedule = [], socketPath, policy, discovery, cfg: extra = {} }) {
+  const cfg = loadConfig({ ...extra, home, machine: name, role, listen: { host: '127.0.0.1', port }, relay: relay ? { enabled: true } : undefined, relayClients, room, schedule, logLevel, socketPath: socketPath || join(home, name + '.sock'), policy, discovery: discovery || { enabled: false } });
   const node = new LeolinkNode(cfg); await node.start(); return node;
 }
 export function waitFor(emitter, event, timeoutMs = 8000, pred = () => true) { return new Promise((res, rej) => { const t = setTimeout(() => { emitter.off(event, on); rej(new Error('TIMEOUT waiting ' + event)); }, timeoutMs); const on = (...a) => { try { if (!pred(...a)) return; clearTimeout(t); emitter.off(event, on); res(a); } catch (e) { clearTimeout(t); rej(e); } }; emitter.on(event, on); }); }

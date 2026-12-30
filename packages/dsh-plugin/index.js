@@ -13,7 +13,8 @@ import { normalizeConfig } from './lib/config.js';
 import { renderInboundText, makeRelayMessage, deliverToSession, createSessionForTask } from './lib/deliver.js';
 
 export const name = 'dsh-plugin-leolink';
-export const inject = ['tools', 'sessionController'];
+// 只硬依赖 tools：sessionController 按运行时是否存在决定能力（老版本 DSH 没有该服务时退化为仅收发，不阻断插件加载）
+export const inject = ['tools'];
 export { TOOL_NAMES };
 
 /** 不投递到会话的信封类型（守护进程本就不会派发，这里双保险）。 */
@@ -23,6 +24,17 @@ export function apply(ctx, config) {
   const cfg = normalizeConfig(config);
   const log = ctx.logger ? ctx.logger('leolink') : console;
   const stats = { inbound: 0, delivered: 0, created: 0, failed: 0, acked: 0 };
+  const controller = ctx.sessionController;
+  const canDeliver = Boolean(controller && typeof controller.resolveAgent === 'function');
+  const canCreate = canDeliver && typeof controller.create === 'function';
+  if (!canDeliver) {
+    cfg.caps = [];
+    cfg.createSession.enabled = false;
+  } else if (!canCreate) {
+    cfg.caps = cfg.caps.filter((c) => c !== 'sessions.create');
+    cfg.createSession.enabled = false;
+  }
+  const hostCaps = [...cfg.caps];
 
   const client = new LeolinkClient({
     socketPath: cfg.socketPath,
@@ -44,12 +56,12 @@ export function apply(ctx, config) {
     client,
     stats,
     role: cfg.role,
-    caps: cfg.caps,
+    caps: hostCaps,
     getSessionId: (exec) => exec?.agent?.id || cfg.sessionId,
   }).filter((t) => !cfg.tools.exclude.includes(t.name));
   ctx.effect(() => {
     const disposers = tools.map((t) => ctx.tools.register(t));
-    log.info('leo-link 插件已注册工具：' + tools.map((t) => t.name).join('、'));
+    log.info('leo-link 插件已注册工具：' + tools.map((t) => t.name).join('、') + (canDeliver ? '' : '（宿主无 sessionController：仅收发，不投递会话）'));
     return () => { for (const d of disposers) d(); };
   }, 'leolink:tools');
 
@@ -83,6 +95,11 @@ export function apply(ctx, config) {
     if (cfg.hooks.inbound) {
       const decision = await cfg.hooks.inbound({ ctx, cfg, payload, client });
       if (decision === false) return;
+    }
+    if (!canDeliver) {
+      log.info('leo-link 入站 ' + type + ' ' + id + '：宿主无 sessionController，留在收件箱等待 link_inbox');
+      client.emit('deliver-skipped', { id, type, reason: 'no-session-controller' });
+      return;
     }
     // 自动回执提示取决于「是否会向源端回 ack」：不回 ack 时要提示会话用 link_inbox 手动确认
     const autoAck = cfg.ack.onDeliver && cfg.ack.sendAck;

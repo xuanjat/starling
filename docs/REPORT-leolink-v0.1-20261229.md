@@ -80,3 +80,10 @@ DSH：plugin_manager install_bundle 指向 packages/dsh-plugin 目录即生效�
 - LEO（R2）：12 条可迁移原理全部落入设计（§3）。
 - 传输（R3）：覆盖网无离线语义；沿用 SSH／房间文件即可覆盖本舰队，不自建穿透。
 - DSH 机制（R4）：Host 平台顶层 insert＝全工作区全会话可见（已实机印证）；守护进程独立于会话，符合「不依附会话」要求。
+
+## 9. 2026-12-30 增补
+
+- 用户三项拍板已落：①GitHub 独立仓（名 leo-link，等 tlf 建空仓 xuanjat/leo-link 并把 nuomi 的 ~/.ssh/id_ed25519_github_ack.pub 加为 write deploy key）；②先局域网——nuomi 已 listen 0.0.0.0:4820、ufw 放行 4820/tcp 与 4821/udp、扫描 192.168.50／192.168.0 两网段；域名到位后再加公网（PUBLIC-NETWORK.md 方案 B／C）；③汤圆稍后开机并网——指南 docs/ONBOARDING-tangyuan.md（9 步：身份→防火墙→白名单→守护进程→计划任务→装插件→首测→排障）。
+- 实机两处根因修复：D-021（只读 CLI 子命令不得拨号，keepalive 只在 start() 创建）、D-022（custody 超时只改路中继／房间代持副本）。
+- 回归：核心 13＋集成 14＋插件 38＋MCP 18＝83 全绿；cli_e2e PASS；双机守护进程已同步重启并复验 ack 回流（03:21:06Z）。
+- 调研索引不变（R0 总报告＋R1–R4）。

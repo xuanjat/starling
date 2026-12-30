@@ -57,7 +57,7 @@ test('request 与 LeolinkError 形状', async (t) => {
   });
   await assert.rejects(client.request('nope'), (e) => e.code === 'UNKNOWN_METHOD:nope');
   await assert.rejects(client.request(''), (e) => e.code === 'BAD_METHOD');
-  assert.equal(client.stats.requests, 3); // BAD_METHOD 在计数前即抛出
+  assert.equal(client.stats.requests, 4); // adapter.caps（空 caps 也登记）＋ 两次业务请求；BAD_METHOD 在计数前即抛出
 
   // 超时
   daemon.state.respondDelayMs.ping = 2000; // 远超下方显式给的 300ms 超时

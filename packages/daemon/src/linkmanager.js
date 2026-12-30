@@ -8,9 +8,9 @@ export class LinkManager extends EventEmitter {
     super(); this.cfg = cfg; this.identity = identity; this.store = store; this.log = log;
     this.links = new Map(); this.dialing = new Map(); this.persistent = new Set([...(cfg.relayClients || []), ...(cfg.persistentPeers || [])]);
     this.lastGood = new Map(); this.sshForwards = new Map(); this.timers = []; this.reconnectAttempts = new Map(); this.reconnectTimers = new Map();
-    this.keepalive = setInterval(() => this.#keepalive(), cfg.keepaliveS * 1000);
-    this.keepalive.unref();
+    this.keepalive = null; // 由 start() 创建：CLI（leolink card 等）只构造节点，不得拨号/保活
   }
+  start() { if (!this.keepalive) { this.keepalive = setInterval(() => this.#keepalive(), this.cfg.keepaliveS * 1000); this.keepalive.unref(); } }
   up(machine) { const l = this.links.get(machine); return l && l.state === 'up' ? l : null; }
   status() { return [...this.links.values()].map((l) => ({ machine: l.remoteMachine, role: l.remoteRole, up: true, since: l.upSince, rttMs: l.rttMs, bytesIn: l.bytesIn, bytesOut: l.bytesOut, initiator: l.initiator, lastPongAgoS: Math.round((Date.now() - l.lastPongMs) / 1000) })); }
   candidates(machine) {
@@ -97,5 +97,5 @@ export class LinkManager extends EventEmitter {
     }
     for (const m of this.persistent) if (!this.up(m)) this.acquire(m, { reason: 'persistent' }).catch(() => {});
   }
-  closeAll() { for (const t of this.timers) clearTimeout(t); for (const t of this.reconnectTimers.values()) clearTimeout(t); this.reconnectTimers.clear(); clearInterval(this.keepalive); for (const [m] of this.links) this.release(m, 'shutdown'); for (const f of this.sshForwards.values()) f.proc.kill(); }
+  closeAll() { for (const t of this.timers) clearTimeout(t); for (const t of this.reconnectTimers.values()) clearTimeout(t); this.reconnectTimers.clear(); if (this.keepalive) clearInterval(this.keepalive); for (const [m] of this.links) this.release(m, 'shutdown'); for (const f of this.sshForwards.values()) f.proc.kill(); }
 }

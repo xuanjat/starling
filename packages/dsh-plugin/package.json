@@ -21,8 +21,7 @@
     "NOTES-API.md"
   ],
   "engines": {
-    "node": ">=22.13",
-    "dsh": "^0.3.0-rc.4"
+    "node": ">=22.13"
   },
   "scripts": {
     "test": "node --test test/*.test.js",

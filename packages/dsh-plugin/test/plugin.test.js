@@ -15,7 +15,7 @@ function makeAgent(id, status = 'idle') {
 }
 
 /** 仿 DSH 宿主 ctx：effect 立即执行并在 disposeAll 时逆序收尾；tools.register 返回 disposer。 */
-function makeCtx({ agents = {}, createError } = {}) {
+function makeCtx({ agents = {}, createError, noController = false, noCreate = false } = {}) {
   const fx = { agents, log: [], registered: new Map(), effects: [], flushes: [], created: [], attached: [], resolves: 0, seq: 0 };
   const mkAgent = (id, status) => (fx.agents[id] = makeAgent(id, status));
   for (const [id, status] of Object.entries(agents)) mkAgent(id, status);
@@ -24,9 +24,9 @@ function makeCtx({ agents = {}, createError } = {}) {
     effect: (fn, label) => { const d = fn(); assert.equal(typeof d, 'function', 'effect 须返回 disposer：' + label); fx.effects.push({ d, label }); return d; },
     tools: { register: (t) => { fx.registered.set(t.name, t); return () => fx.registered.delete(t.name); } },
     get: (n) => (n === 'sessions' ? { flush: async (s) => { fx.flushes.push(s); return true; } } : n === 'workspaceRegistry' ? { resolveByPath: async (cwd) => ({ attachSession: (id) => fx.attached.push([cwd, id]) }) } : undefined),
-    sessionController: {
+    sessionController: noController ? undefined : {
       resolveAgent: async (id) => { fx.resolves++; return fx.agents[id] ? { agent: fx.agents[id] } : { error: createError || { code: 'session/not-found', message: '会话不存在：' + id } }; },
-      create: async (params = {}) => { const id = 'new-' + (++fx.seq); fx.created.push({ ...params, id }); mkAgent(id); return { sessionId: id }; },
+      create: noCreate ? undefined : async (params = {}) => { const id = 'new-' + (++fx.seq); fx.created.push({ ...params, id }); mkAgent(id); return { sessionId: id }; },
     },
   };
   fx.ctx = ctx;
@@ -53,7 +53,7 @@ async function setup(t, { config = {}, ctxOpts = {}, daemonOpts = {} } = {}) {
 }
 
 test('导出形状：name／inject／TOOL_NAMES；apply 注册六个工具、登记 caps、重放 autoBind 绑定，onReady 给出 handle', async (t) => {
-  assert.equal(name, 'dsh-plugin-leolink'); assert.deepEqual(inject, ['tools', 'sessionController']); assert.equal(TOOL_NAMES.length, 6);
+  assert.equal(name, 'dsh-plugin-leolink'); assert.deepEqual(inject, ['tools']); assert.equal(TOOL_NAMES.length, 6);
   const { daemon, fx, handle } = await setup(t, { config: { sessionId: 's-1', autoBind: ['general', 'researcher'], role: 'ops', caps: ['sessions.deliver', 'sessions.create', 'custom.cap'] } });
   assert.deepEqual([...fx.registered.keys()].sort(), [...TOOL_NAMES].sort());
   assert.deepEqual(daemon.state.requests.map((r) => r.method), ['adapter.caps', 'bind', 'bind']);
@@ -63,6 +63,27 @@ test('导出形状：name／inject／TOOL_NAMES；apply 注册六个工具、登
   assert.equal(handle.name, name); assert.deepEqual(handle.toolNames, [...TOOL_NAMES]); assert.equal(handle.config.role, 'ops'); assert.equal(handle.client.state, 'connected');
   assert.deepEqual(handle.stats, { inbound: 0, delivered: 0, created: 0, failed: 0, acked: 0 });
   assert.ok(fx.log.some(([, lvl, m]) => lvl === 'info' && /已注册工具：link_send/.test(m)));
+});
+
+test('宿主无 sessionController（老版本 DSH）：插件照常加载并注册六工具，caps 为空，入站留在收件箱不投递', async (t) => {
+  const { daemon, fx, handle } = await setup(t, { ctxOpts: { noController: true }, config: { sessionId: 's-1', autoBind: ['general'] } });
+  assert.deepEqual([...fx.registered.keys()].sort(), [...TOOL_NAMES].sort());
+  assert.deepEqual(daemon.calls('adapter.caps')[0], { caps: [] });
+  assert.ok(fx.log.some(([, lvl, m]) => lvl === 'info' && /无 sessionController/.test(m)));
+  daemon.push(inbound(env()));
+  await waitFor(() => handle.stats.inbound === 1);
+  await sleep(50);
+  assert.equal(handle.stats.delivered, 0); assert.equal(daemon.calls('inbox.ack').length, 0); assert.equal(daemon.calls('session.created').length, 0);
+  assert.ok(fx.log.some(([, , m]) => /留在收件箱等待 link_inbox/.test(m)));
+});
+
+test('sessionController 无 create：caps 去掉 sessions.create，task 无绑定时不建会话', async (t) => {
+  const { daemon, fx, handle } = await setup(t, { ctxOpts: { noCreate: true }, config: { sessionId: 's-1' } });
+  assert.deepEqual(daemon.calls('adapter.caps')[0], { caps: ['sessions.deliver'] });
+  daemon.push(inbound(env({ type: 'task', task: { title: 't' } }), { session: null, action: 'create_session' }));
+  await waitFor(() => handle.stats.inbound === 1);
+  await sleep(50);
+  assert.equal(fx.created.length, 0); assert.equal(handle.stats.created, 0);
 });
 
 test('inbound note 投递到绑定会话：followup 中继消息、idle 会话 flush、inbox.ack 回执', async (t) => {

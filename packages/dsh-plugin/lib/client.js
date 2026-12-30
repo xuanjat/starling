@@ -194,7 +194,8 @@ export class LeolinkClient extends EventEmitter {
   }
 
   async #replayRegistration() {
-    if (this.caps.length) await this.request('adapter.caps', { caps: this.caps }, { timeoutMs: 5000 });
+    // 始终登记（caps 可为空：宿主无 sessionController 时只做收发与事件），让守护进程知道本适配器在线
+    await this.request('adapter.caps', { caps: this.caps }, { timeoutMs: 5000 });
     for (const b of this.binds.values()) await this.request('bind', { role: b.role, sessionId: b.sessionId, push: b.push }, { timeoutMs: 5000 });
     this.emit('ready', { binds: this.binds.size, caps: this.caps.length });
   }

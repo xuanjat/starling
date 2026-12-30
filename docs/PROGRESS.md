@@ -20,3 +20,11 @@
 - 22:12 加固：request 等 ack 的结果补 state:"acked"（node.js/tools 装饰）；全套 80 测试绿（核心 13＋集成 12＋插件 37＋MCP 18）；双机守护进程已重启加载。
 - 22:13 实机复验 link_request：后台任务 5s 后 a30 确认 → {result:"ack",state:"acked",by:"a30"}，≈4s。
 - 22:13 公网评估落盘 docs/PUBLIC-NETWORK.md（D-018）：a30-oray 公网入口 DNS 不解析，当前跨网段靠 SSH 转发；命名隧道与中继为备选。
+
+## 2026-12-30 上午
+- 11:13 全套回归（CLI 增强＋engines.dsh 去除后）：核心＋集成 25/25、插件 39/39、MCP 18/18、cli_e2e PASS。
+- 11:14 nuomi 转局域网配置：listen 0.0.0.0:4820、publicAddresses 两网段、discovery.scan [192.168.50, 192.168.0]；ufw 放行 4820/tcp 与 4821/udp；a30 链路自愈 rtt 3ms。
+- 11:15 根因一：`leolink card` 进程不退出且自带 keepalive 每 15s 拨号 a30（link.up 刷屏）→ 定时器移入 LinkManager.start()（D-021），card 非 publish 路径不连守护进程。
+- 11:18 根因二：直达 custody 每 30 分钟被 custody.timeout 打回 queued 重发，a30 侧 inbox.dup → 改为只对中继／房间代持副本改路（D-022）。
+- 11:20 新增 tests/integration/custody.test.js（T13 直达 custody 不重发；T13b card 子命令 5s 内退出且不拨号）；全套 27/27（核心＋集成）绿，8.1s。
+- 11:21 rsync 同步 a30 并重启双机守护进程；a30 确认 221538 后 nuomi 侧 acked（ack 事件 03:21:06Z），链路正常。

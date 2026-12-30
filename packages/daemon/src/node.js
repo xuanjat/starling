@@ -36,6 +36,7 @@ export class LeolinkNode extends EventEmitter {
   async start() {
     if (this.started) return; this.started = true;
     this.#loadPeers();
+    this.links.start();
     this.listening = net.createServer((socket) => this.#accept(socket).catch((e) => this.log('debug', 'accept failed', e.message)));
     await new Promise((res, rej) => { this.listening.once('error', rej); this.listening.listen(this.cfg.listen.port, this.cfg.listen.host, res); });
     this.log('info', 'listening', { host: this.cfg.listen.host, port: this.cfg.listen.port, machine: this.cfg.machine, role: this.cfg.role, relay: this.cfg.relay.enabled, nodekey: nodekey(this.identity.publicKeyHex) });
@@ -300,8 +301,12 @@ export class LeolinkNode extends EventEmitter {
     const now = Date.now();
     this.store.noncePurge(now - 700_000);
     for (const m of this.links.persistent) if (!this.links.up(m)) this.links.acquire(m, { reason: 'persistent' }).catch(() => {});
+    // custody 超时只对「中继/房间代持」的副本改路（D-022）；目的地本人已持久收件则不再重发，等其会话 ack
     for (const b of this.store.bundleList({ state: 'custody', limit: 500 })) {
-      if (now - b.updated_ts > this.cfg.custodyTimeoutS * 1000) { this.store.bundleUpdate(b.id, { state: 'queued', next_try_ts: now, last_error: 'CUSTODY_TIMEOUT' }); this.store.eventPut('custody.timeout', { mid: b.id }); }
+      const holder = b.custody_by || (b.meta && b.meta.relayer) || null;
+      const relayed = holder && holder !== 'room' && holder !== b.to_machine;
+      if (!relayed) continue;
+      if (now - b.updated_ts > this.cfg.custodyTimeoutS * 1000) { const reroutes = ((b.meta && b.meta.reroutes) || 0) + 1; this.store.bundleUpdate(b.id, reroutes <= 3 ? { state: 'queued', next_try_ts: now, last_error: 'CUSTODY_TIMEOUT', meta: { ...(b.meta || {}), reroutes } } : { last_error: 'CUSTODY_TIMEOUT_REROUTE_EXHAUSTED' }); this.store.eventPut('custody.timeout', { mid: b.id, holder, reroutes }); }
     }
     if (this.mirror) {
       for (const env of this.mirror.scan((mid) => this.store.inboxGet(mid))) this.#ingestRoom(env);
