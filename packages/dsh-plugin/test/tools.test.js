@@ -175,3 +175,17 @@ test('link_task：wait_s=0 走 send；>0 走 request 并等待 reply', async (t)
   const noDest = await byName.link_task.execute({ title: 'x', prompt: 'y' }, exec());
   assert.equal(noDest.ok, false); assert.equal(noDest.error, 'BAD_DESTINATION');
 });
+
+test('link_send file：路径透传且 type 自动 data；link_inbox 行带 payload 状态与本地路径', async (t) => {
+  const { byName, daemon, exec } = await setup(t);
+  const r = await byName.link_send.execute({ to: 'beta', file: '/tmp/报告 v1.pdf', subject: '附件' }, exec());
+  assert.equal(r.ok, true);
+  assert.deepEqual(daemon.calls('send')[0], { to: 'beta', type: 'data', subject: '附件', file: '/tmp/报告 v1.pdf' });
+  const typed = await byName.link_send.execute({ to: 'beta', file: '/x.bin', type: 'note', body: 'b' }, exec());
+  assert.equal(typed.ok, true); assert.equal(daemon.calls('send')[1].type, 'note', '显式 type 不被覆盖');
+  daemon.receive({ mid: 'beta-9', from: 'beta', to: 'alpha', to_role: 'general', type: 'data', ts: 't', body: '附件见指针', pointer: { path: '/p', sha256: 'abc', bytes: 5, name: 'r.pdf' } });
+  Object.assign(daemon.state.inbox.at(-1), { payload: { state: 'ready', bytes: 5, local_path: '/home/u/.leolink/payload/inbox/abc-r.pdf', error: null } });
+  const list = await byName.link_inbox.execute({ limit: 5 }, { signal: new AbortController().signal });
+  const row = list.items.find((x) => x.id === 'beta-9');
+  assert.deepEqual(row.payload, { state: 'ready', bytes: 5, local_path: '/home/u/.leolink/payload/inbox/abc-r.pdf', error: undefined });
+});
