@@ -55,7 +55,7 @@ node packages/daemon/bin/starling.js send --to a30 --type ask --subject 标题 -
 node packages/daemon/bin/starling.js send --to a30 --file ./报告.pdf --subject 附件   # 文件本体经链路分块拉取，对端落 ~/.starling/payload/inbox/
 node packages/daemon/bin/starling.js payload --state ready                       # 查看已收到的载荷（local_path）
 node packages/daemon/bin/starling.js send --to role:compute --type task --task '{"title":"跑基准","prompt":"…"}'
-node packages/daemon/bin/starling.js inbox            # 列收件箱；--ack --delivered-to session:x 确认并回 ack
+node packages/daemon/bin/starling.js inbox            # 列收件箱；--ack --delivered-to session:x 确认并回 ack（acked 是标志位：确认后仍显示 [delivered]，sqlite 列 acked=1）
 node packages/daemon/bin/starling.js queue --state queued ; events ; peers ; card --publish ; discover ; scan --subnet 192.168.50
 ```
 
