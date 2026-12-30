@@ -131,6 +131,11 @@ this.alloc = new MidAllocator(cfg.tz);
     if (this.links.up(machine) || (v.peer?.addresses || this.cfg.peers?.[machine]?.addresses || []).some((a) => a.startsWith('tcp://') || a.startsWith('ssh://'))) c.push({ kind: 'direct' });
     const relays = [...new Set([...(v.peer?.relay || []), ...(this.cfg.peers?.[machine]?.relay || []), ...(this.cfg.relayClients || [])])].filter((r) => r !== this.cfg.machine && r !== machine && (this.links.up(r) || this.cfg.peers?.[r]));
     if (relays.length) { const r = relays.find((x) => this.links.up(x)) || relays[0]; const rp = this.store.peerGet(r); const reachable = Boolean(this.links.up(r)) || Boolean(this.cfg.peers?.[r]?.addresses?.length || rp?.addresses?.length); c.push({ kind: 'relay', relay: r, relayUp: reachable, relayRttMs: this.links.up(r)?.rttMs || rp?.last_rtt_ms }); }
+    // D-043：目的地无地址、也没人指名中继时，兜底用「已连上且节点卡声明 relay」的对端——汤圆 20:48 首发 fantuan 报 NO_DESTINATION 的场景。
+    if (!c.length && this.cfg.policy?.fallbackRelay !== false) {
+      const fb = this.store.peerAll().filter((p) => p.machine !== this.cfg.machine && p.machine !== machine && (p.caps || []).includes('relay') && this.links.up(p.machine));
+      if (fb.length) { const r = fb.sort((a, b) => (a.last_rtt_ms ?? 1e9) - (b.last_rtt_ms ?? 1e9))[0]; c.push({ kind: 'relay', relay: r.machine, relayUp: true, relayRttMs: this.links.up(r.machine)?.rttMs || r.last_rtt_ms, fallbackRelay: true }); this.store.eventPut('route.fallback_relay', { to: machine, relay: r.machine }); }
+    }
     if (this.cfg.room?.mirrorDir) c.push({ kind: 'room' });
     return c.map((x) => ({ ...x, ...estimateEta(x, v, Date.now(), this.cfg.routing) }));
   }
@@ -350,6 +355,14 @@ this.alloc = new MidAllocator(cfg.tz);
       for (const b of this.store.bundleList({ state: 'queued', limit: 500 })) if (String(b.last_error || '').includes('UNKNOWN_PEER') || b.last_error === 'NO_DESTINATION') this.store.bundleUpdate(b.id, { next_try_ts: now });
     }
     this.store.noncePurge(now - 700_000);
+    // D-042：限流 deferred 的入站信件，deferredRetryS 后回到 pending 再分发一次（原来没有自动路径，只能人工回放）。
+    const retryAfter = (this.cfg.limits.deferredRetryS ?? 60) * 1000;
+    for (const row of this.store.inboxList({ state: 'deferred', limit: 100 })) {
+      if (now - (row.received_ts || 0) < retryAfter) continue;
+      this.store.inboxUpdate(row.id, { state: 'pending', delivered_to: null, delivered_ts: null });
+      this.store.eventPut('dispatch.retry', { mid: row.id });
+      await this.#dispatch(row.envelope, 'retry');
+    }
     for (const m of this.links.persistent) if (!this.links.up(m)) this.links.acquire(m, { reason: 'persistent' }).catch(() => {});
     // custody 超时只对「中继/房间代持」的副本改路（D-022）；目的地本人已持久收件则不再重发，等其会话 ack
     for (const b of this.store.bundleList({ state: 'custody', limit: 500 })) {

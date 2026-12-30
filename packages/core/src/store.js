@@ -83,7 +83,7 @@ export class Store {
   inboxPut(env, role = env.to_role || 'general') { return Number(this.q.inboxPut.run(env.mid, JSON.stringify(env), 'pending', role, Date.now()).changes); }
   inboxGet(id) { return rowToEnv(this.q.inboxGet.get(id)); }
   inboxList({ state, role, limit = 50 } = {}) { return this.q.inboxList.all(state ?? null, state ?? null, role ?? null, role ?? null, limit).map(rowToEnv); }
-  inboxUpdate(id, patch) { const c = this.inboxGet(id); if (!c) return false; this.q.inboxUpdate.run(patch.state ?? c.state, patch.delivered_to ?? c.delivered_to ?? null, patch.delivered_ts ?? c.delivered_ts ?? null, patch.acked ?? c.acked ?? 0, id); return true; }
+  inboxUpdate(id, patch) { const c = this.inboxGet(id); if (!c) return false; this.q.inboxUpdate.run(patch.state ?? c.state, 'delivered_to' in patch ? patch.delivered_to : (c.delivered_to ?? null), 'delivered_ts' in patch ? patch.delivered_ts : (c.delivered_ts ?? null), patch.acked ?? c.acked ?? 0, id); return true; }
   inboxCounts() { return Object.fromEntries(this.q.inboxCounts.all().map((r) => [r.state, r.n])); }
 
   peerUpsert(p) {

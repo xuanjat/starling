@@ -43,3 +43,4 @@
 | 2026-12-30 21:03 | E10f 两跳中继 fantuan→nuomi(relay)→tangyuan（CSV e10f_relay.csv） | 饭团 CLI 循环 30 条 to-role probe；hop1＝饭团账本 send→custody_by nuomi；hop2＝nuomi 账本中继副本→custody_by tangyuan 的 ms（各跳用本机时钟，无跨机相减） | 30/30 送达；hop1 p50/p95/max 2/2/2 ms；hop2 4/5/6 ms；合计 p50/p95/max 6/7/8 ms；custody_by 全为 nuomi，第二跳走汤圆主动拨入的常驻链路 |
 | 2026-12-30 20:58–21:00 | 中继补送实测（D-045 部署后） | 汤圆 20:48/20:49 两封经 nuomi 中继，饭团拒收 UNKNOWN_PEER 至 21:00；部署 D-045 后 nuomi 代持副本 attempts 6 自动补送，custody_by fantuan，饭团收件箱 21:01 入箱、ack 回流 done | 存储转发跨中继成立：副本在 nuomi 排队 ≈12 分钟不丢 |
 | 2026-12-30 21:00 | 全套回归（D-044/D-045 后） | node --test 核心＋集成（含 relay、T13 热加载）＋插件＋MCP | 核心 13/13、集成 20/20、插件 41/41、MCP 19/19 绿（93） |
+| 2026-12-30 21:10 | 全套回归（D-042/D-043 后） | 同上，集成须 --test-concurrency=1 串行（并行跑 5 个文件因端口/临时目录冲突误报） | 核心 13/13、集成 22/22（新增 fallback.test.js T14/T15）、插件 41/41、MCP 19/19 绿（95） |

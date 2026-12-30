@@ -66,8 +66,8 @@
 | D-039 | 发送侧在拿到 custody 时写账本事件 `custody {mid, by, route, ms=now-created_ts}` | 原先只 log/emit 不落账本，发送侧无法按 send→custody 计时；E10a/b 的时延分布全靠它 |
 | D-040 | 载荷发送侧按块 `readSync`，文件句柄按路径缓存（size 变或闲置 120 s 重开），`stop()` 时统一关闭 | 原先每块 `readFileSync` 整文件再 subarray：100 MB×200 块＝20 GB 读放大，1 GbE 实测只有 10.5 MB/s；改后同文件 2.6 s（38.5 MB/s） |
 | D-041 | 只有 IPv6 地址的节点 `listen.host` 必须 `'::'`（双栈）；IPv4 入站走 v4-mapped 地址照常 | 饭团对糯米只暴露 link-local IPv6；nuomi 同步改为 `'::'` 后 192.168.50.20:4820 的 IPv4 入站实测仍可连 |
-| D-042 | 限流后 deferred 的入站信件没有自动重试路径（2026-12-30 E10c 误发 30 条到 general，10 条 deferred 后只能人工回放）。**待实现**：deferred 进入 60 s 后的二次分发队列 | 账本核实每条只 dispatch.push 一次；补实现前探测一律 `--to-role probe` | 2026-12-30 |
-| D-043 | 目的地无地址且未显式配 relay 时路由报 NO_DESTINATION；应允许「任一已 up 且声明 relay 的对端」作为兜底中继。**待实现**（当前口径：节点卡 relay 字段或本机 `relayClients`，见 WHITELIST.md） | 汤圆 20:48 首发 fantuan 报 NO_DESTINATION，手工在 peers.json 补 `"relay":["nuomi"]` 后立通 | 2026-12-30 |
+| D-042 | 限流后 deferred 的入站信件由巡检（10 s）自动二次分发：deferred 满 deferredRetryS（默认 60 s，与限流窗口等长）后回到 pending、清 delivered_to、记 dispatch.retry 再走一次 #dispatch；仍受限流约束，不会无限打转 | 2026-12-30 E10c 误发 30 条到 general，10 条 deferred 只能人工回放；T15 覆盖（限流 1 条/分钟→第二条 deferred→窗口过后 sweep 推送） | 2026-12-30 |
+| D-043 | 目的地无地址且未显式配 relay 时，兜底用「已连上且节点卡声明 relay」的对端作中继（fallbackRelay，记 route.fallback_relay 事件，policy.fallbackRelay=false 可关）；中继侧仍按自己的白名单决定是否代持，拒绝则照常退避改路 | 汤圆 20:48 首发 fantuan 报 NO_DESTINATION，当时手工补 "relay":["nuomi"]；T14 覆盖（无 relay 字段、无 relayClients，经 nuomi 送达 custody_by nuomi，ack 回流） | 2026-12-30 |
 | D-044 | DSH 插件工具输出必须是无损 JSON：所有工具返回值经 `jsonSafe()`（递归剔除 undefined 键、非有限数→null）。根因 `inboxRow()` 对无 re／subject／pointer 的信封产出 `{re: undefined}` | 汤圆机 DSH 0.2.2-rc.5 实测 starling_inbox 报 "value is not lossless JSON"，CLI 正常；插件测试 41/41 | 2026-12-30 |
 | D-045 | 守护进程每 10 s stat `peers.json`，mtime 变化即热替换 `cfg.peers`、upsert 节点表、记 `peers.reload` 事件，并把卡在 UNKNOWN_PEER／NO_DESTINATION 的 queued 信件立即重试；`peers --add` 不再需要重启 | 饭团 20:46 加白后未重启→拒收汤圆两封中继信（UNKNOWN_PEER）12 分钟；修复后 nuomi 代持副本自动补送，T13 覆盖 | 2026-12-30 |
 
