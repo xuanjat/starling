@@ -13,7 +13,8 @@ def rows(results, name):
         return [r for r in csv.DictReader(f)]
 
 def fnum(x, nd=1):
-    return f"{x:.{nd}f}".rstrip('0').rstrip('.') if isinstance(x, float) else str(x)
+    s = f"{x:.{nd}f}"
+    return s.rstrip('0').rstrip('.') if '.' in s else s  # 不对整数串 rstrip('0')：否则 250 → 25
 
 def pct(vals, p):
     s = sorted(vals); k = (len(s) - 1) * p; lo = int(k); hi = min(lo + 1, len(s) - 1)
@@ -239,6 +240,53 @@ def main():
             emit('eEightN', len(v), 'e8_dispatch_wan.csv', 'rows')
     else:
         skipped.append('e8_dispatch_wan.csv')
+
+
+    # ---------- E10: three physical machines on a real LAN (2026-12-30 evening) ----------
+    r = rows(R, 'e10_real_lan.csv')
+    if r:
+        for peer, tag in (('tangyuan', 'Tangyuan'), ('fantuan', 'Fantuan')):
+            v = [float(x['custody_ms']) for x in r if x['peer'] == peer and x['custody_ms']]
+            if v:
+                emit(f'eTenA{tag}P', fnum(pct(v, .5)), 'e10_real_lan.csv', f'peer={peer},custody_ms p50 (n={len(v)})')
+                emit(f'eTenA{tag}N', fnum(pct(v, .95)), 'e10_real_lan.csv', f'peer={peer},custody_ms p95')
+                emit(f'eTenA{tag}Max', fnum(max(v)), 'e10_real_lan.csv', f'peer={peer},custody_ms max')
+    else:
+        skipped.append('e10_real_lan.csv')
+    r = rows(R, 'e10c_reverse.csv')
+    if r:
+        v = [float(x['custody_ms']) for x in r if x['custody_ms']]
+        if v:
+            emit('eTenCP', fnum(pct(v, .5)), 'e10c_reverse.csv', f'custody_ms p50 (n={len(v)})')
+            emit('eTenCN', fnum(pct(v, .95)), 'e10c_reverse.csv', 'custody_ms p95')
+    else:
+        skipped.append('e10c_reverse.csv')
+    r = rows(R, 'e10d_file_fantuan.csv')
+    if r:
+        by = {int(x['mb']): x for x in r}
+        for mb, tag in ((1, 'One'), (10, 'Ten'), (100, 'Hundred')):
+            if mb in by:
+                emit(f'eTenD{tag}Ms', fnum(float(by[mb]['starling_ms']), 0), 'e10d_file_fantuan.csv', f'mb={mb},starling_ms')
+                emit(f'eTenD{tag}Scp', fnum(float(by[mb]['scp_s']), 2), 'e10d_file_fantuan.csv', f'mb={mb},scp_s')
+                emit(f'eTenD{tag}MBs', fnum(float(by[mb]['mb_s'])), 'e10d_file_fantuan.csv', f'mb={mb},mb_s')
+    else:
+        skipped.append('e10d_file_fantuan.csv')
+    r = rows(R, 'e10d_file_fantuan_before_d040.csv')
+    if r:
+        for x in r:
+            if int(x['mb']) == 100:
+                emit('eTenDBefore', fnum(float(x['mb_s'])), 'e10d_file_fantuan_before_d040.csv', 'mb=100,mb_s (run log transcription)')
+    else:
+        skipped.append('e10d_file_fantuan_before_d040.csv')
+    r = rows(R, 'e10e_rtt.csv')
+    if r:
+        for peer, tag in (('tangyuan', 'Tangyuan'), ('fantuan', 'Fantuan')):
+            v = [float(x['rttMs']) for x in r if x['peer'] == peer and x['rttMs']]
+            if v:
+                emit(f'eTenE{tag}Med', fnum(pct(v, .5), 0), 'e10e_rtt.csv', f'peer={peer},rttMs median (n={len(v)})')
+                emit(f'eTenE{tag}Max', fnum(max(v), 0), 'e10e_rtt.csv', f'peer={peer},rttMs max')
+    else:
+        skipped.append('e10e_rtt.csv')
 
     # ---------- write numbers.tex ----------
     os.makedirs(os.path.join(a.out, 'evidence'), exist_ok=True)

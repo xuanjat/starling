@@ -154,3 +154,25 @@ macro,value,source_csv,selector,source_sha256
 \eEightP,5,e8_dispatch_wan.csv,inbox_new_to_delivered_ms p50 (n=5),e398caa49719105770c3c1adb64c6b9949f1d1a35e173607ccfc812ac654ca1e
 \eEightMax,5,e8_dispatch_wan.csv,inbox_new_to_delivered_ms max,e398caa49719105770c3c1adb64c6b9949f1d1a35e173607ccfc812ac654ca1e
 \eEightN,5,e8_dispatch_wan.csv,rows,e398caa49719105770c3c1adb64c6b9949f1d1a35e173607ccfc812ac654ca1e
+\eTenATangyuanP,5,e10_real_lan.csv,"peer=tangyuan,custody_ms p50 (n=50)",e917c24a8a99f6c9f1817dabd8d0537ada46ea8108b06b3845b6b8a87a9ecff0
+\eTenATangyuanN,7,e10_real_lan.csv,"peer=tangyuan,custody_ms p95",e917c24a8a99f6c9f1817dabd8d0537ada46ea8108b06b3845b6b8a87a9ecff0
+\eTenATangyuanMax,8,e10_real_lan.csv,"peer=tangyuan,custody_ms max",e917c24a8a99f6c9f1817dabd8d0537ada46ea8108b06b3845b6b8a87a9ecff0
+\eTenAFantuanP,5,e10_real_lan.csv,"peer=fantuan,custody_ms p50 (n=50)",e917c24a8a99f6c9f1817dabd8d0537ada46ea8108b06b3845b6b8a87a9ecff0
+\eTenAFantuanN,6.5,e10_real_lan.csv,"peer=fantuan,custody_ms p95",e917c24a8a99f6c9f1817dabd8d0537ada46ea8108b06b3845b6b8a87a9ecff0
+\eTenAFantuanMax,12,e10_real_lan.csv,"peer=fantuan,custody_ms max",e917c24a8a99f6c9f1817dabd8d0537ada46ea8108b06b3845b6b8a87a9ecff0
+\eTenCP,2,e10c_reverse.csv,custody_ms p50 (n=30),36aa563c60e95c57435b1204a797c8d59dfa3f05e0ba8f73979100d7d0074f22
+\eTenCN,3.1,e10c_reverse.csv,custody_ms p95,36aa563c60e95c57435b1204a797c8d59dfa3f05e0ba8f73979100d7d0074f22
+\eTenDOneMs,31,e10d_file_fantuan.csv,"mb=1,starling_ms",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDOneScp,0.22,e10d_file_fantuan.csv,"mb=1,scp_s",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDOneMBs,32.3,e10d_file_fantuan.csv,"mb=1,mb_s",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDTenMs,250,e10d_file_fantuan.csv,"mb=10,starling_ms",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDTenScp,0.46,e10d_file_fantuan.csv,"mb=10,scp_s",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDTenMBs,40,e10d_file_fantuan.csv,"mb=10,mb_s",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDHundredMs,2600,e10d_file_fantuan.csv,"mb=100,starling_ms",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDHundredScp,1.13,e10d_file_fantuan.csv,"mb=100,scp_s",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDHundredMBs,38.5,e10d_file_fantuan.csv,"mb=100,mb_s",912ea0ddf9fe68046ce5b7cba04d0044d4141028ec3576266bc5f8179f72323f
+\eTenDBefore,10.5,e10d_file_fantuan_before_d040.csv,"mb=100,mb_s (run log transcription)",8fe47bbdc12cd3008a121357ff703bb99e6dc030e6216ce7e6694581c386adfc
+\eTenETangyuanMed,5,e10e_rtt.csv,"peer=tangyuan,rttMs median (n=30)",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed
+\eTenETangyuanMax,9,e10e_rtt.csv,"peer=tangyuan,rttMs max",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed
+\eTenEFantuanMed,2,e10e_rtt.csv,"peer=fantuan,rttMs median (n=30)",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed
+\eTenEFantuanMax,2,e10e_rtt.csv,"peer=fantuan,rttMs max",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed

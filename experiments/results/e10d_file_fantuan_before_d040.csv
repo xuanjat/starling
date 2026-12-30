@@ -1,0 +1,4 @@
+part,peer,mb,bytes,prep_ms,starling_ms,wall_ms,sha_ok,scp_s,scp_sha_ok,mb_s,note
+E10d,fantuan,1,1048576,,33,,true,0.22,true,31.7,transcribed from the 20:39 run log; original CSV overwritten by the 20:43 rerun after D-040
+E10d,fantuan,10,10485760,,361,,true,0.39,true,27.7,transcribed from the 20:39 run log; original CSV overwritten by the 20:43 rerun after D-040
+E10d,fantuan,100,104857600,,9560,,true,1.11,true,10.5,transcribed from the 20:39 run log; original CSV overwritten by the 20:43 rerun after D-040
