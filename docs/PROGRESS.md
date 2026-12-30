@@ -41,3 +41,4 @@
 
 - 2026-12-30 14:00–14:40 实验套件最终全量运行（E1–E9 回环；E7a/b/c、E8 双机），数据落 experiments/results/*.csv；修 D-035（重启后 mid 撞号）、D-036（inbox.delivered 事件）。
 - 2026-12-30 14:40–14:53 plot.py 九张图全部重渲染（fig1 架构、fig2 时序、fig3 决策器流程、fig4 时延、fig5 路径、fig6 离线容忍、fig7 路由仿真、fig8 发现、fig9 WAN）；gen_numbers.py 生成 142 宏＋claims.csv；paper/main.tex（IEEEtran journal）编译通过 10 页 41 篇参考文献，用 pymupdf 逐页目视检查无排版错误；refs.bib 补齐 arXiv 2511.16063 作者与 Acta Astronautica 卷期页。
+- 2026-12-30 19:37 tlf 建仓 xuanjat/starling 并加 deploy key nuomi-dsh-federation（Read/write）；nuomi 以 `GIT_SSH_COMMAND=ssh -i ~/.ssh/id_ed25519_github_ack` 推送 main（11 提交，HEAD 2197e2a，156 树条目）；API 核验本地/远端 HEAD 一致。加 Apache-2.0 LICENSE，四个 package.json 声明 license。
