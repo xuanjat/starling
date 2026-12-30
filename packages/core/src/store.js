@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS peers (
 CREATE TABLE IF NOT EXISTS nonces (nonce TEXT PRIMARY KEY, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS payloads (
+  sha256 TEXT PRIMARY KEY, mid TEXT, bytes INTEGER NOT NULL, local_path TEXT, state TEXT NOT NULL,
+  error TEXT, ts INTEGER NOT NULL, updated_ts INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_payloads_mid ON payloads(mid);
 `;
 
 export class Store {
@@ -53,6 +58,12 @@ export class Store {
       eventTail: this.db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT ?'),
       metaGet: this.db.prepare('SELECT value FROM meta WHERE key=?'),
       metaSet: this.db.prepare('INSERT OR REPLACE INTO meta (key,value) VALUES (?,?)'),
+      payloadPut: this.db.prepare('INSERT OR REPLACE INTO payloads (sha256,mid,bytes,local_path,state,error,ts,updated_ts) VALUES (?,?,?,?,?,?,?,?)'),
+      payloadGet: this.db.prepare('SELECT * FROM payloads WHERE sha256=?'),
+      payloadByMid: this.db.prepare('SELECT * FROM payloads WHERE mid=? ORDER BY ts DESC LIMIT 1'),
+      payloadList: this.db.prepare("SELECT * FROM payloads WHERE (? IS NULL OR state=?) ORDER BY ts DESC LIMIT ?"),
+      payloadUpdate: this.db.prepare('UPDATE payloads SET state=?, local_path=COALESCE(?,local_path), error=?, updated_ts=? WHERE sha256=?'),
+      payloadCounts: this.db.prepare('SELECT state, COUNT(*) n FROM payloads GROUP BY state'),
     };
   }
   close() { try { this.db.close(); } catch {} }
@@ -89,6 +100,12 @@ export class Store {
   eventTail(limit = 50) { return this.q.eventTail.all(limit).map((r) => ({ id: r.id, ts: r.ts, kind: r.kind, detail: safeParse(r.detail) })); }
   metaGet(k) { const r = this.q.metaGet.get(k); return r ? safeParse(r.value) : undefined; }
   metaSet(k, v) { this.q.metaSet.run(k, JSON.stringify(v)); }
+  payloadPut(row) { this.q.payloadPut.run(row.sha256, row.mid || null, row.bytes, row.local_path || null, row.state || 'pending', row.error || null, row.ts || Date.now(), Date.now()); return row; }
+  payloadGet(sha256) { return this.q.payloadGet.get(sha256) || null; }
+  payloadByMid(mid) { return this.q.payloadByMid.get(mid) || null; }
+  payloadList({ state = null, limit = 50 } = {}) { return this.q.payloadList.all(state, state, limit); }
+  payloadUpdate(sha256, patch) { this.q.payloadUpdate.run(patch.state, patch.local_path ?? null, patch.error ?? null, Date.now(), sha256); }
+  payloadCounts() { return Object.fromEntries(this.q.payloadCounts.all().map((r) => [r.state, r.n])); }
 }
 function safeParse(s) { if (s == null) return s; try { return JSON.parse(s); } catch { return s; } }
 function rowToEnv(r) { if (!r) return null; return { ...r, envelope: safeParse(r.envelope), meta: safeParse(r.meta) }; }

@@ -24,3 +24,11 @@
 | D-020 | 插件 package.json 不写 engines.dsh，只保留 engines.node ">=22.13" | 汤圆机 DSH 桌面版 0.2.2-rc.5 与本机 0.3.0-rc.4 不同版本；plugin_manager 会拦截 engines.dsh 不匹配的 prerelease，而插件运行时已按能力探测（无 sessionController 则只收发不投递） | 2026-12-30 |
 | D-021 | LinkManager 的 keepalive 定时器只在 start() 里创建，构造函数不启动任何定时器；CLI 里只读卡片／状态的命令不得调用 client() | `leolink card` 构造 LeolinkNode 后进程不退出，keepalive 每 15s 经 SSH 转发拨号 a30，nuomi 事件里 link.up(rttMs null) 每 15s 刷屏、a30 侧重复入站被静默关闭 | 2026-12-30 |
 | D-022 | custody 超时只对「中继代持／房间代持」的副本改路（holder=custody_by‖meta.relayer，且 holder≠to_machine、≠room），最多 3 次后标 CUSTODY_TIMEOUT_REROUTE_EXHAUSTED；目的地本人已 custody 的信封永不重发 | 实机 nuomi-lead-20261229T221538 每 30 分钟 custody.timeout→queued→重发，a30 侧每 30 分钟 inbox.dup（attempts 累计 27）；目的地已持久收件，缺的只是对端 ack，重发无意义 | 2026-12-30 |
+
+### 2026-12-30 载荷分块拉取
+
+| 编号 | 决定 | 理由／证据 |
+| --- | --- | --- |
+| D-023 | data 信封的文件本体经 LL/1 链路分块拉取：发送方 `send --file` 把文件纳入出站载荷区（`~/.leolink/payload/outbox/`）并生成指针 {path,sha256,bytes,name}；接收方入站 data 后由守护进程经同一链路发 `pull{mid,sha256,path,offset,len}`，发送方只响应「已投递信封所引用且在 shareRoots 内」的文件，按 512KB stop-and-wait 回 `pull_ok`，接收方校验 sha256 后落 `payload/inbox/` 为 ready；失败按错误类型分 pending（可重试，巡检时源机可达即重拉）与 failed | 用户拍板「目前先用局域网实现」：汤圆 Windows 与 nuomi 之间没有 rsync/sshfs 通道，仅传指针时文件本体过不去；LEO 对位＝接触窗口内传大宗载荷、语义信道只走指针（07 传输模型）。安全边界＝指针路径越界 REFUSED、未被信封引用 NOT_REFERENCED |
+| D-024 | `deepMerge(DEFAULTS, …)` 改为 `structuredClone(base)` 再合并 | 原 `{...base}` 只拷贝顶层，`cfg.payload.dir`／`shareRoots` 直接写在共享的 DEFAULTS.payload 上：同进程起两个节点（测试 harness、未来一机多角色）时先启动的节点会拿到后启动节点的载荷目录，表现为合法 outbox 路径被判 OUTSIDE_SHARE_ROOTS。生产一进程一节点不触发，但属真实缺陷 |
+| D-025 | 分块拉取 v0.1 用 stop-and-wait（每块等 ack 再发下一块），不做流水线 | 实测回环 20MB 409ms（≈49MB/s）、经 SSH 转发 nuomi→a30 10MB 11.3s（≈0.93MB/s，瓶颈在 ssh 单流加密与每块 RTT）；够用且实现简单、内存占用恒定。流水线窗口（4 块）留作 D-026 候选，待有真实大载荷需求再做 |

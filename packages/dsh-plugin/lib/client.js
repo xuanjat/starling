@@ -25,7 +25,7 @@ export class LeolinkError extends Error {
 
 export const METHODS = [
   'status', 'send', 'request', 'inbox.list', 'inbox.ack', 'session.created', 'bind', 'adapter.caps',
-  'unbind', 'peers', 'card.publish', 'link.open', 'link.close', 'queue.list', 'events.tail', 'ping',
+  'unbind', 'peers', 'card.publish', 'link.open', 'link.close', 'queue.list', 'events.tail', 'ping', 'payload.list', 'payload.pull',
 ];
 
 /** 守护进程默认 socket 路径：$LEOLINK_SOCKET ＞ 配置 ＞ $XDG_RUNTIME_DIR/leolink/<machine>.sock（Windows 为 tcp://127.0.0.1:4819）。 */

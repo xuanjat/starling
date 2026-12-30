@@ -10,7 +10,7 @@ export class ApiServer {
     const path = this.cfg.socketPath;
     if (path.startsWith('tcp://')) { const [, hp] = path.split('://'); const [host, port] = hp.split(':'); await new Promise((res, rej) => { this.server.once('error', rej); this.server.listen(Number(port), host, res); }); }
     else { try { rmSync(path); } catch {} await new Promise((res, rej) => { this.server.once('error', rej); this.server.listen(path, res); }); try { chmodSync(path, 0o600); } catch {} }
-    for (const ev of ['link.up', 'ack', 'custody', 'delivered', 'card']) this.node.on(ev, (...a) => this.broadcast({ event: ev, args: a.map((x) => (x && typeof x === 'object' ? (x.mid || x.machine || x) : x)) }));
+    for (const ev of ['link.up', 'ack', 'custody', 'delivered', 'card', 'payload.ready', 'payload.failed']) this.node.on(ev, (...a) => this.broadcast({ event: ev, args: a.map((x) => (x && typeof x === 'object' ? (x.mid || x.machine || x) : x)) }));
     this.node.links.on('down', (m, why) => this.broadcast({ event: 'link.down', machine: m, why }));
     this.log('info', 'api listening', { path });
     return path;
@@ -36,10 +36,12 @@ export class ApiServer {
     const n = this.node;
     switch (method) {
       case 'status': return n.status();
-      case 'send': return n.send(p, { session: p.session });
-      case 'request': return n.request(p, { waitS: Math.min(Number(p.wait_s) || 60, 300), expect: p.expect === 'reply' ? 'reply' : 'ack', session: p.session });
-      case 'inbox.list': return n.store.inboxList({ role: p.role, state: p.state, limit: Math.min(Number(p.limit) || 20, 200) }).map((r) => ({ id: r.id, state: r.state, role: r.role, received_ts: r.received_ts, delivered_to: r.delivered_to, envelope: r.envelope }));
+      case 'send': return p.file ? await n.sendFile(p, { session: p.session }) : n.send(p, { session: p.session });
+      case 'request': { if (p.file) { const prepared = await n.payload.prepareOutbound(p.file); p = { ...p, file: undefined, type: p.type || 'data', pointer: prepared.pointer }; } return n.request(p, { waitS: Math.min(Number(p.wait_s) || 60, 300), expect: p.expect === 'reply' ? 'reply' : 'ack', session: p.session }); }
+      case 'inbox.list': return n.store.inboxList({ role: p.role, state: p.state, limit: Math.min(Number(p.limit) || 20, 200) }).map((r) => ({ id: r.id, state: r.state, role: r.role, received_ts: r.received_ts, delivered_to: r.delivered_to, envelope: r.envelope, payload: r.envelope?.pointer ? (n.store.payloadByMid(r.id) || n.store.payloadGet(r.envelope.pointer.sha256) || null) : null }));
       case 'inbox.ack': return { ok: n.confirmDelivered(String(p.id), p.delivered_to || null, { sendAck: p.ack !== false }) };
+      case 'payload.list': return n.store.payloadList({ state: p.state || null, limit: Math.min(Number(p.limit) || 50, 500) });
+      case 'payload.pull': { const row = n.store.inboxGet(String(p.id || p.mid)); if (!row?.envelope?.pointer) throw new Error('NO_POINTER'); return await n.payload.pull(row.envelope); }
       case 'session.created': return { ok: n.confirmDelivered(String(p.task_id || p.id), 'session:' + p.sessionId) };
       case 'bind': { if (Array.isArray(p.caps)) adapter.caps = p.caps; return { ok: n.bind({ role: p.role || 'general', adapter, sessionId: p.sessionId || null, push: p.push !== false }) }; }
       case 'adapter.caps': adapter.caps = Array.isArray(p.caps) ? p.caps : []; return { ok: true, id: adapter.id };

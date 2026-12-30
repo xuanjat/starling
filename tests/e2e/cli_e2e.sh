@@ -64,4 +64,16 @@ for i in $(seq 1 20); do LL peers "${B[@]}" | grep -q '"nuomi"' && break; sleep 
 LL peers "${B[@]}" | grep -q 'nuomi' || fail "B 的 peers 表无 nuomi"
 LL events "${A[@]}" --limit 50 | grep -q 'link.up' || fail "A 事件表无 link.up"
 echo "ok: card.publish→peers/events"
+
+# 4) 文件本体：send --file → data 指针 → 对端经链路分块拉取 → payload ready → sha256 一致
+head -c 3000000 /dev/urandom > "$T/f.bin"
+SHA=$(sha256sum "$T/f.bin" | cut -d' ' -f1)
+LL send "${A[@]}" --to tangyuan --file "$T/f.bin" --subject "文件 e2e" > "$T/A.file.json"
+for i in $(seq 1 80); do LL payload "${B[@]}" --state ready 2>/dev/null | grep -q "$SHA" && break; sleep 0.25; done
+LOCAL=$(LL payload "${B[@]}" --state ready | node -pe "const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));const r=(Array.isArray(rows)?rows:rows.rows||[]).find(x=>x.sha256==='$SHA');r?r.local_path:''")
+[ -n "$LOCAL" ] || fail "B 未收到文件载荷"
+[ "$(sha256sum "$LOCAL" | cut -d' ' -f1)" = "$SHA" ] || fail "B 收到的文件 sha256 不一致"
+for i in $(seq 1 40); do LL queue "${A[@]}" --state custody 2>/dev/null | grep -q '文件 e2e' && break; sleep 0.25; done
+LL queue "${A[@]}" --state custody | grep -q '文件 e2e' || fail "A 的 data 信封未进入 custody"
+echo "ok: 文件本体 3MB 分块拉取→ready（sha256 一致）"
 echo "PASS: CLI e2e（$T）"

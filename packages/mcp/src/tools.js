@@ -1,6 +1,6 @@
 /** MCP 工具定义（与 SPEC §10 同名同参，前缀 leolink_）：JSON Schema（draft-07）＋ run(client, args) → structuredContent。纯函数，不依赖 sdk。 */
 export const DEST_DESC = '目标写法：machine（如 tangyuan）| role:R（角色 R 最近可见的一台机器）| cap:C（具备能力 C 的至多 3 台机器，返回 fanout）';
-export const SEND_KEYS = ['to', 'to_role', 'type', 'subject', 'body', 're', 'pointer', 'ttl_s', 'at', 'priority'];
+export const SEND_KEYS = ['to', 'to_role', 'type', 'subject', 'body', 're', 'pointer', 'file', 'ttl_s', 'at', 'priority'];
 const TYPES = ['note', 'ask', 'reply', 'data'];
 const INBOX_STATES = ['pending', 'pushed', 'deferred', 'delivered'];
 const ENV_SUMMARY_KEYS = ['mid', 'from', 'role', 'to', 'to_role', 'ts', 'type', 're', 'subject', 'body', 'pointer', 'task'];
@@ -50,6 +50,7 @@ function sendInput(extra = {}, required = []) {
     body: str('正文，UTF-8 不超过2048字节；更大的内容用 pointer 传文件指针'),
     re: str('被回复消息的 mid（type=reply 时必填）'),
     pointer: pointerSchema,
+  file: str('本机文件绝对路径：由守护进程复制进出站载荷区并生成 data 指针，对端经 LL/1 链路自动拉取（与 pointer 二选一；type 自动为 data）'),
     ttl_s: { type: 'integer', minimum: 1, maximum: 2592000, description: '存活秒数，默认604800（7天）' },
     at: str('定时发送：ISO 8601 时间，如2026-12-30T09:00:00+08:00；不传立即入发件箱'),
     priority: { type: 'string', enum: ['high', 'normal'], description: 'high 提升出站优先级' },
@@ -67,7 +68,7 @@ export const TOOLS = [
   },
   {
     name: 'leolink_send', title: 'leo-link 发送消息',
-    description: '通过 leo-link 发送一条消息：先入本机发件箱，由守护进程按接触计划投递；对端离线时排队等待，不会丢。' + DEST_DESC + '。type 默认 note；回答 ask 用 type=reply 且必填 re=对方 mid。body 为 UTF-8 不超过2048字节，更大的内容用 pointer{path,sha256,bytes} 传文件指针。用 role:R/cap: 发送时信封的 to_role 默认 general，如需落到对端特定角色槽位请同时传 to_role。at 为 ISO 时间表示定时发送。返回 sent[]，每个目标一条（mid、to、state、eta）。',
+    description: '通过 leo-link 发送一条消息：先入本机发件箱，由守护进程按接触计划投递；对端离线时排队等待，不会丢。' + DEST_DESC + '。type 默认 note；回答 ask 用 type=reply 且必填 re=对方 mid。body 为 UTF-8 不超过2048字节，更大的内容用 file（本机文件路径，守护进程生成 data 指针并由对端经链路自动拉取）或 pointer{path,sha256,bytes} 传指针。用 role:R/cap: 发送时信封的 to_role 默认 general，如需落到对端特定角色槽位请同时传 to_role。at 为 ISO 时间表示定时发送。返回 sent[]，每个目标一条（mid、to、state、eta）。',
     annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     inputSchema: sendInput(),
     outputSchema: okObj({ mode: modeSchema, count: { type: 'integer' }, sent: sentSchema }),

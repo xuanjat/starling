@@ -1,5 +1,5 @@
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve as resolvePath } from 'node:path';
 import { homedir } from 'node:os';
 
 export const DEFAULTS = {
@@ -13,6 +13,7 @@ export const DEFAULTS = {
   publicAddresses: [],
   schedule: [],
   room: { mirrorDir: null },
+  payload: { dir: null, shareRoots: [], autoPull: true, maxBytes: 536870912, chunkBytes: 524288, timeoutS: 600, perChunkTimeoutMs: 20000 },
   discovery: { enabled: true, intervalS: 10, interfaces: null, scan: [], scanIntervalS: 300, scanPort: null, scanTimeoutMs: 500, scanConcurrency: 32 },
   policy: { unknownPeers: 'closed' },
   routing: { recentMs: 90_000, connectMs: 300, unknownPeerEtaMs: 3600_000, roomEtaMs: 3600_000, wCostMsPerMb: 10_000, stickyFactor: 1.5, preheatS: 60, relayBonus: 0.9 },
@@ -40,6 +41,8 @@ export function loadConfig(overrides = {}) {
   cfg.peers = existsSync(peersFile) ? JSON.parse(readFileSync(peersFile, 'utf8')) : {};
   cfg.socketPath = overrides.socketPath || process.env.LEOLINK_SOCKET || (process.platform === 'win32' ? 'tcp://127.0.0.1:' + cfg.apiTcpPort : join(process.env.XDG_RUNTIME_DIR || '/tmp', 'leolink', cfg.machine + '.sock'));
   cfg.dbPath = overrides.dbPath || join(home, 'leolink.db');
+ cfg.payload.dir = overrides.payload?.dir || join(home, 'payload');
+ cfg.payload.shareRoots = [join(cfg.payload.dir, 'outbox')].concat(overrides.payload?.shareRoots || []).map((p) => resolvePath(p));
   cfg.tz = cfg.tz || 'Asia/Shanghai';
   return cfg;
 }
@@ -49,7 +52,7 @@ export function ensureHome(cfg) {
 }
 function dirnameOf(p) { if (p.startsWith('tcp://')) return null; const i = p.lastIndexOf('/'); return i > 0 ? p.slice(0, i) : null; }
 export function deepMerge(base, ...others) {
-  const out = Array.isArray(base) ? [...base] : { ...base };
+  const out = structuredClone(base); // 深拷贝基座：嵌套对象（payload/room/discovery）不得在多节点间共享（D-023 调试发现）
   for (const o of others) {
     if (!o || typeof o !== 'object') continue;
     for (const [k, v] of Object.entries(o)) {

@@ -35,7 +35,8 @@ export function createTools(deps) {
     return { ...(to ? { to } : {}), ...(to_role ? { to_role } : {}) };
   };
   const envelope = (args, type) => {
-    const p = { ...dest(args), type, subject: pick(args.subject), body: pick(args.body), pointer: args.pointer || undefined, task: args.task || undefined, re: pick(args.re), ttl_s: num(args.ttl_s), priority: pick(args.priority) };
+    const p = { ...dest(args), type, subject: pick(args.subject), body: pick(args.body), pointer: args.pointer || undefined, task: args.task || undefined, re: pick(args.re), ttl_s: num(args.ttl_s), priority: pick(args.priority), file: pick(args.file) };
+    if (p.file && !args.type) p.type = 'data';
     for (const k of Object.keys(p)) if (p[k] === undefined || p[k] === null || p[k] === '') delete p[k];
     if ((type === 'reply' || type === 'ack') && !p.re) throw new LeolinkError('RE_REQUIRED', type + ' 必须带 re（所回复的 mid）');
     if (type === 'task' && !p.task) throw new LeolinkError('TASK_REQUIRED', 'type=task 必须给 task:{title,prompt}');
@@ -171,7 +172,7 @@ function decorateRequest(r) {
 
 function inboxRow(row) {
   const e = row.envelope || {};
-  return { id: e.mid || row.id, state: row.state, role: row.role ?? e.to_role, from: e.from, type: e.type, subject: e.subject, re: e.re, received_ts: row.received_ts ?? e.ts, delivered_to: row.delivered_to ?? null, body: truncate(e.body, 240), task: e.task ? { title: e.task.title, priority: e.task.priority, reply_by: e.task.reply_by } : undefined, pointer: e.pointer };
+  return { id: e.mid || row.id, state: row.state, role: row.role ?? e.to_role, from: e.from, type: e.type, subject: e.subject, re: e.re, received_ts: row.received_ts ?? e.ts, delivered_to: row.delivered_to ?? null, body: truncate(e.body, 240), task: e.task ? { title: e.task.title, priority: e.task.priority, reply_by: e.task.reply_by } : undefined, pointer: e.pointer, payload: row.payload ? { state: row.payload.state, bytes: row.payload.bytes, local_path: row.payload.local_path || undefined, error: row.payload.error || undefined } : undefined };
 }
 
 export function humanEta(eta) {

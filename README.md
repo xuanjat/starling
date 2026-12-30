@@ -52,6 +52,8 @@ node packages/daemon/bin/leolink.js init            # ~/.leolink/{config.json,pe
 node packages/daemon/bin/leolink.js start           # 前台；或 deploy/ 下的 systemd 单元
 node packages/daemon/bin/leolink.js status
 node packages/daemon/bin/leolink.js send --to a30 --type ask --subject 标题 --body 正文 --wait 20 --expect ack
+node packages/daemon/bin/leolink.js send --to a30 --file ./报告.pdf --subject 附件   # 文件本体经链路分块拉取，对端落 ~/.leolink/payload/inbox/
+node packages/daemon/bin/leolink.js payload --state ready                       # 查看已收到的载荷（local_path）
 node packages/daemon/bin/leolink.js send --to role:compute --type task --task '{"title":"跑基准","prompt":"…"}'
 node packages/daemon/bin/leolink.js inbox            # 列收件箱；--ack --delivered-to session:x 确认并回 ack
 node packages/daemon/bin/leolink.js queue --state queued ; events ; peers ; card --publish ; discover ; scan --subnet 192.168.50
@@ -109,4 +111,4 @@ deploy/            systemd 单元与部署说明
 
 ## 9. 状态（2026-12-30）
 
-M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuomi⇄a30 经 SSH 转发，含离线补送与链路自愈）、LAN 发现（多播信标＋握手扫描）、房间镜像兜底、MCP 适配器（官方 SDK，对真实守护进程 e2e 通过）、**DSH Host 插件已在真实 DSH 0.3.0-rc.4 上安装并实机验证**（出站、入站投递到本会话、跨机 task 自动建会话并回执、link_request 等待 ack）。测试：核心 13 ＋ 集成 12 ＋ 插件 36 ＋ MCP 18 ＝ 79 全绿；CLI e2e 与跨机 e2e 通过。2026-12-30 增补：nuomi 已切到局域网配置（listen 0.0.0.0:4820，ufw 放行 4820/tcp 与 4821/udp，每 5 分钟扫描 192.168.50／192.168.0）；修掉两处实机才暴露的问题——`leolink card` 驻留进程每 15s 拨号（D-021）、直达 custody 每 30 分钟重发（D-022）；CLI 新增 `init --public/--scan`、`peers --add/--remove`（文件级）、`start --detach`；插件去掉 engines.dsh 以兼容汤圆 0.2.2-rc.5；Windows 并网指南 docs/ONBOARDING-tangyuan.md。测试：核心 13 ＋ 集成 14 ＋ 插件 38 ＋ MCP 18 ＝ 83 全绿。待办：汤圆并网（用户已拍板稍后开机）、GitHub 独立仓 xuanjat/leo-link（需 tlf 建空仓＋deploy key）、分块传大文件、客户端面板。
+M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuomi⇄a30 经 SSH 转发，含离线补送与链路自愈）、LAN 发现（多播信标＋握手扫描）、房间镜像兜底、MCP 适配器（官方 SDK，对真实守护进程 e2e 通过）、**DSH Host 插件已在真实 DSH 0.3.0-rc.4 上安装并实机验证**（出站、入站投递到本会话、跨机 task 自动建会话并回执、link_request 等待 ack）。测试：核心 13 ＋ 集成 18 ＋ 插件 38 ＋ MCP 18 ＝ 87 全绿；CLI e2e（含 3MB 文件）与跨机 e2e 通过。2026-12-30 午间增补（D-023）：`send --file` 文件本体经同一链路分块拉取（发送方只给 shareRoots 内且被已投递信封引用的文件），真实跨机 nuomi→a30 10MB 经 SSH 转发 11.3s 送达、sha256 一致；顺手修掉 deepMerge 嵌套配置共享缺陷（D-024）。2026-12-30 增补：nuomi 已切到局域网配置（listen 0.0.0.0:4820，ufw 放行 4820/tcp 与 4821/udp，每 5 分钟扫描 192.168.50／192.168.0）；修掉两处实机才暴露的问题——`leolink card` 驻留进程每 15s 拨号（D-021）、直达 custody 每 30 分钟重发（D-022）；CLI 新增 `init --public/--scan`、`peers --add/--remove`（文件级）、`start --detach`；插件去掉 engines.dsh 以兼容汤圆 0.2.2-rc.5；Windows 并网指南 docs/ONBOARDING-tangyuan.md。测试：核心 13 ＋ 集成 14 ＋ 插件 38 ＋ MCP 18 ＝ 83 全绿。待办：汤圆并网（用户已拍板稍后开机）、GitHub 独立仓 xuanjat/leo-link（需 tlf 建空仓＋deploy key）、分块传大文件、客户端面板。

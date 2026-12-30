@@ -23,3 +23,6 @@
 | 2026-12-30 | 直达 custody 重发实机记录 | events 与 a30 inbox.dup | a30 侧 17:16、17:46、18:16、18:46Z 各一次 dup；nuomi attempts 27；修复后 T13 断言超时后仍 custody、无 custody.timeout |
 | 2026-12-30 | 全套回归（D-021／D-022 后） | node --test tests/unit/*.test.js tests/integration/*.test.js | 27/27，8.1s |
 | 2026-12-30 | /24 网段扫描（nuomi，192.168.50） | leolink scan --timeout 400 | 3.47s 扫完，暂无其他节点（a30 在另一网段） |
+| 2026-12-30 | 载荷回环吞吐（T14d） | 20MB 随机文件 sendFile→pull，512KB stop-and-wait | 409ms（≈49MB/s），sha256 一致 |
+| 2026-12-30 | 跨机载荷（nuomi→a30，ssh://a30 转发链路，RTT 11–33ms） | `leolink send --to a30 --file <10MB>` | payload.ready ms=11304（≈0.93MB/s），a30 本地 sha256 一致；墙钟 11.8s（含 0.5s 轮询粒度） |
+| 2026-12-30 | 全套回归（D-023／D-024 后） | node --test 核心＋集成；插件 npm test；MCP npm test；cli_e2e.sh | 31/31＋38/38＋18/18＋e2e PASS |

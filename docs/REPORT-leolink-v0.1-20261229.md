@@ -87,3 +87,11 @@ DSH：plugin_manager install_bundle 指向 packages/dsh-plugin 目录即生效�
 - 实机两处根因修复：D-021（只读 CLI 子命令不得拨号，keepalive 只在 start() 创建）、D-022（custody 超时只改路中继／房间代持副本）。
 - 回归：核心 13＋集成 14＋插件 38＋MCP 18＝83 全绿；cli_e2e PASS；双机守护进程已同步重启并复验 ack 回流（03:21:06Z）。
 - 调研索引不变（R0 总报告＋R1–R4）。
+
+## 10. 2026-12-30 午间增补：文件本体传输（D-023）
+
+- 动机：用户拍板「目前先用局域网实现」后，汤圆 Windows 与 nuomi 之间没有 rsync/sshfs 通道，data 信封只传指针则文件本体过不去。
+- 实现：`send --file` 把文件纳入出站载荷区并生成指针；对端入站后经同一条链路 `pull`／`pull_ok` 分块拉取（512KB stop-and-wait），校验 sha256 后落 `payload/inbox/`；发送方只给「shareRoots 内且被已投递信封引用」的文件（越界 REFUSED、未引用 NOT_REFERENCED）。CLI／API／DSH 插件／MCP 全部接入。
+- 验证：T14 系列 4/4（自动拉取、越界拒绝、手动 pull、20MB 回环 409ms）；cli_e2e 第 4 步 3MB sha256 一致；真实跨机 nuomi→a30 10MB 经 SSH 转发 11.3s 送达、sha256 一致。全套 31＋38＋18＝87 绿。
+- 顺手修复：`deepMerge` 顶层浅拷贝导致多节点共享嵌套配置（D-024）。
+- 未做：分块流水线（吞吐受 ssh 单流限制，≈0.93MB/s）、Windows 端实测（待汤圆并网）。

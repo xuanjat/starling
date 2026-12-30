@@ -49,9 +49,10 @@ export const ENVELOPE_PARAMS = {
   type: str('信封类型', { enum: TYPES }),
   subject: str('主题，≤120 字'),
   body: str('正文，≤2048 字节；不要放凭据'),
+  file: str('本机文件绝对路径：给了 file 就由守护进程复制进出站载荷区并生成 data 指针，对端经链路自动拉取文件本体（与 pointer 二选一；type 自动为 data）'),
   pointer: {
     type: 'object',
-    description: '大数据指针（三字段都必填）：正文之外的数据位置线索',
+    description: '大数据指针（三字段都必填）：正文之外的数据位置线索；对端收到 data 指针后会经 LL/1 链路自动拉取文件本体（只允许拉取发送方出站载荷区内的文件）',
     properties: { path: str('文件路径或 URI'), sha256: str('内容 sha256'), bytes: int('字节数') },
     required: ['path', 'sha256', 'bytes'],
   },

@@ -28,3 +28,11 @@
 - 11:18 根因二：直达 custody 每 30 分钟被 custody.timeout 打回 queued 重发，a30 侧 inbox.dup → 改为只对中继／房间代持副本改路（D-022）。
 - 11:20 新增 tests/integration/custody.test.js（T13 直达 custody 不重发；T13b card 子命令 5s 内退出且不拨号）；全套 27/27（核心＋集成）绿，8.1s。
 - 11:21 rsync 同步 a30 并重启双机守护进程；a30 确认 221538 后 nuomi 侧 acked（ack 事件 03:21:06Z），链路正常。
+
+### 2026-12-30 中午
+
+- 11:24–11:34 实现 D-023 载荷分块拉取：core/store 新表 payloads；daemon 新模块 payload.js（prepareOutbound／serve／pull／resume）；node／api／CLI／DSH 插件／MCP 全部接入 `file` 参数与 `payload.list`／`payload.pull`。
+- 11:33 定位并修复 D-024（deepMerge 共享嵌套对象导致 shareRoots 串台）；测试 harness 的 `waitFor` 返回参数数组（需解构），payload 测试据此修正。
+- 11:34 新增 tests/integration/payload.test.js（T14 1.5MB 自动拉取、T14b 越界指针 REFUSED、T14c 关自动拉取手动 pull、T14d 20MB 吞吐）4/4 绿；cli_e2e 加第 4 步 3MB 文件 sha256 一致。
+- 11:35 全套回归：核心＋集成 31/31、插件 38/38、MCP 18/18、cli_e2e PASS。
+- 11:35 rsync 同步 a30 并重启双机守护进程；nuomi→a30 真实跨机 10MB 文件经 SSH 转发链路 11.3s 送达，sha256 一致（7ba9db190fef5483…）。

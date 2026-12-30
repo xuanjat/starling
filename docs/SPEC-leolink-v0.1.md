@@ -197,3 +197,11 @@ R-01 不在唯一管理通道上在线改道（守护进程不动 ssh 配置）�
 M0 文档与骨架 → M1 核心库（身份/信封/存储/路由/计划）→ M2 守护进程（握手/帧/收发/API/CLI）→ M3 DSH 插件＋MCP → M4 WAN（relay、ssh 转发、A30）→ M5 发现与兜底（多播信标、握手扫描、房间镜像）→ M6 加固（分块传文件、面板、文档、手册）。
 
 状态（2026-12-29 21:30）：M0–M2、M4 完成；M3 的 MCP 完成、DSH 插件实现中；M5 完成实现与回环测试（真实 LAN 需第二台同网段主机，当前 nuomi 所在 192.168.50.0/24 无邻居）。
+
+## 16 载荷分块拉取（D-023，2026-12-30 增补）
+
+- 语义信道只走指针；文件本体经同一条 LL/1 链路拉取（LEO 对位：接触窗口内传大宗载荷）。发送方 `send {file}`／`--file`：守护进程把文件纳入出站载荷区 `~/.leolink/payload/outbox/<sha256前16>-<name>`（已在该目录或 shareRoots 内则原地引用），信封 type 自动为 data、pointer={path,sha256,bytes,name}。
+- 链路帧新增：`pull{id,mid,sha256,path,offset,len}` → `pull_ok{id,offset,data(base64),total,eof}` 或 `pull_err{id,error}`。发送方只响应 shareRoots 内（`payload.dir/outbox` 与用户配置 `payload.shareRoots`）且被某条已投递信封的 pointer.sha256 引用的文件；越界回 REFUSED、未引用回 NOT_REFERENCED。
+- 接收方：入站 data → `payload.autoPull` 为真则立即拉取；512KB stop-and-wait 写 `payload/inbox/<sha256>.part`，逐块累加、终校 sha256 → rename `<sha256前16>-<name>` → payloads.state=ready，事件 `payload.ready{mid,sha256,bytes,local_path,from,ms}`。错误分类：CHUNK_TIMEOUT／LINK_DOWN／ECONN／PULL_TIMEOUT／NO_ROUTE／ETIMEDOUT → pending（巡检 10s 一次，源机链路在即重拉）；REFUSED／NOT_REFERENCED／SHA256_MISMATCH／SIZE_MISMATCH／TOO_LARGE → failed，事件 `payload.failed{retriable:false}`。
+- API 新增 `payload.list{state,limit}`、`payload.pull{id|mid}`；`inbox.list` 每行附 `payload{state,bytes,local_path,error}`；`status.payload` 为按状态计数。CLI：`send --file`、`payload [--state]`、`pull --id`。DSH 工具与 MCP 工具 `*_send` 接受 `file`。
+- 上限：单文件 `payload.maxBytes` 默认 512MiB；总超时 `payload.timeoutS` 600s；单块超时 20s。

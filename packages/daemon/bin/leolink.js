@@ -70,7 +70,8 @@ async function main() {
     case 'status': { const { socket } = await client(); log(await call(socket, 'status')); socket.destroy(); break; }
     case 'send': {
       const { socket } = await client();
-      const p = { to: flags.to, to_role: flags['to-role'] || flags.role, type: flags.type || 'note', subject: flags.subject, body: flags.body ?? (flags._[0] ?? undefined), at: flags.at, ttl_s: flags.ttl ? Number(flags.ttl) : undefined, pointer: flags.pointer ? JSON.parse(flags.pointer) : undefined, priority: flags.priority, re: flags.re };
+      const p = { to: flags.to, to_role: flags['to-role'] || flags.role, type: flags.type || 'note', subject: flags.subject, body: flags.body ?? (flags._[0] ?? undefined), at: flags.at, ttl_s: flags.ttl ? Number(flags.ttl) : undefined, pointer: flags.pointer ? JSON.parse(flags.pointer) : undefined, priority: flags.priority, re: flags.re, file: flags.file };
+      if (flags.file && !flags.type) p.type = 'data';
       if (flags.task) { const t = JSON.parse(flags.task); p.type = 'task'; p.task = t; }
       if (flags.wait) { const r = await call(socket, 'request', { ...p, wait_s: Number(flags.wait), expect: flags.expect || 'ack' }); log(r); }
       else log(await call(socket, 'send', p));
@@ -116,6 +117,8 @@ async function main() {
       const { socket } = await client(); log(await call(socket, 'peers')); socket.destroy(); break;
     }
     case 'log': case 'events': { const { socket } = await client(); for (const e of await call(socket, 'events.tail', { limit: flags.limit || 30 })) process.stdout.write(`${new Date(e.ts).toISOString()} ${e.kind} ${JSON.stringify(e.detail)}\n`); socket.destroy(); break; }
+    case 'payload': { const { socket } = await client(); log(await call(socket, 'payload.list', { state: flags.state, limit: flags.limit })); socket.destroy(); break; }
+    case 'pull': { const { socket } = await client(); log(await call(socket, 'payload.pull', { id: flags.id || flags.mid || flags._[0] })); socket.destroy(); break; }
     case 'queue': { const { socket } = await client(); log(await call(socket, 'queue.list', { state: flags.state, limit: flags.limit })); socket.destroy(); break; }
     case 'link': { const { socket } = await client(); if (flags.open) log(await call(socket, 'link.open', { machine: flags.open })); else if (flags.close) log(await call(socket, 'link.close', { machine: flags.close })); else log((await call(socket, 'status')).links); socket.destroy(); break; }
     case 'card': { if (flags.publish) { const { socket } = await client(); log(await call(socket, 'card.publish', { to: flags.to || 'all' })); socket.destroy(); } else  { const cfg = loadConfig(overrides()); log(new LeolinkNode(cfg).card()); process.exit(0); } break; }
@@ -129,10 +132,12 @@ function printHelp() { process.stdout.write(`leolink <cmd> [flags]
   init [--home DIR] [--machine NAME] [--role ROLE] [--host 0.0.0.0] [--port N] [--public tcp://ip:port] [--scan 192.168.50]
   start [--relay] [--detach] [--home DIR] [--machine NAME] [--role ROLE] [--socket PATH]
   status | peers [--add NAME --pubkey HEX [--address tcp://host:port] [--roles a,b] [--caps a,b] | --remove NAME] | queue [--state S] | log [--limit N]
-  send --to MACHINE|role:R|cap:C [--to-role R] [--type note|ask|reply|data|task] [--subject S] [--body TEXT] [--at ISO] [--wait S] [--expect ack|reply] [--task JSON] [--re MID]
+  send --to MACHINE|role:R|cap:C [--to-role R] [--type note|ask|reply|data|task] [--subject S] [--body TEXT] [--at ISO] [--wait S] [--expect ack|reply] [--task JSON] [--re MID] [--file PATH]（--file：把本机文件复制进出站载荷区并生成 data 指针，由对端经链路自动拉取）
   inbox [--role R] [--state pending|pushed|deferred|delivered] [--ack [--id MID] [--delivered-to X]] [--limit N]
   scan [--subnet 192.168.50 | --subnet a.b.c.d] [--port N] [--timeout MS]   主动扫描网段（真实 LL/1 握手探测）
   log | events [--limit N]   守护进程事件（逐行 ISO kind {json}，新事件在后）
+  payload [--state pending|pulling|ready|failed] [--limit N]   载荷拉取状态
+  pull --id MID   对收件箱里的 data 指针手动拉取（或重试）
   link --open MACHINE | --close MACHINE
   card [--publish [--to MACHINE]]
   bind --role R [--session ID][--push false][--caps a,b]

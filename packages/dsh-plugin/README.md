@@ -120,3 +120,7 @@ npm test        # node --test test/*.test.js，36 个用例，假守护进程走
 - 工具报 NOT_CONNECTED：leolinkd 未运行或 socketPath 不对；用 link_status 的 plugin 字段与日志「leo-link 已连接 …」核对。
 - 入站一直留在收件箱：确认已 link_bind 到对应角色，且守护进程推送的 session 为当前会话；caps 不含 sessions.create 时 task 不会自动建会话。
 - 回执失败只记日志不影响投递；可用 link_inbox（action=ack）手动确认。
+
+## 文件传输（D-023）
+
+`link_send`／`link_request`／`link_task` 接受 `file`（本机文件路径）：守护进程把文件纳入出站载荷区（`~/.leolink/payload/outbox/`）并自动以 type=data 发送指针，对端入站后经同一条链路分块拉取并校验 sha256，落到对端 `~/.leolink/payload/inbox/`。`link_inbox` 的每一行带 `payload{state,bytes,local_path,error}`，`link_status` 带 `payload` 计数；守护进程事件 `payload.ready`／`payload.failed` 会广播给插件。手工指定 `pointer{path,sha256,bytes}` 时对端同样会尝试拉取，但发送方只给 shareRoots 内的文件。

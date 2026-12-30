@@ -10,6 +10,7 @@ import { LinkManager } from './linkmanager.js';
 import { Link } from './link.js';
 import { Discovery } from './discovery.js';
 import { RoomMirror } from './roommirror.js';
+import { PayloadManager } from './payload.js';
 
 /** leolinkd 核心：发射器（outbox loop）、接收器（listener + inbound）、决策器（routing/dispatch）。 */
 export class LeolinkNode extends EventEmitter {
@@ -25,6 +26,7 @@ export class LeolinkNode extends EventEmitter {
     this.attached = new WeakSet();
     this.discovery = null;
     this.mirror = cfg.room?.mirrorDir ? new RoomMirror({ dir: cfg.room.mirrorDir, machine: cfg.machine, verifyPubkey: (m) => this.#allowPubkey(m), log: this.log }) : null;
+    this.payload = new PayloadManager({ node: this, cfg, store: this.store, log: this.log });
     this.links.on('up', (m, link) => { this.#attach(link); this.emit('link.up', m); this.#flushSoon(m); });
   }
   get machine() { return this.cfg.machine; }
@@ -75,6 +77,8 @@ export class LeolinkNode extends EventEmitter {
     if (obj.op === 'bundle') { await this.#onBundle(link, obj); return; }
     if (obj.op === 'custody' && obj.mid) { const w = this.custodyWaiters.get(obj.mid); if (w) w.resolve(obj); return; }
     if (obj.op === 'card_sync') { if (obj.card) this.#onCard(obj.card, link.remoteMachine); link.send({ op: 'card_sync', card: this.card() }); return; }
+    if (obj.op === 'pull') { await this.payload.serve(link, obj); return; }
+    if (obj.op === 'pull_ok' || obj.op === 'pull_err') { this.payload.onChunk(obj); return; }
   }
   /** 发送请求（本地 API）：构造信封→校验→签名→入发件箱。 */
   send(req, { session = null } = {}) {
@@ -97,6 +101,12 @@ export class LeolinkNode extends EventEmitter {
     return dest.machines.length === 1 ? results[0] : { fanout: results };
   }
   /** 发送并等待 ack 或 reply。 */
+  /** 发送本机文件：复制进出站载荷区→生成指针→入发件箱（type 默认 data）。 */
+  async sendFile(req, { session = null } = {}) {
+    if (!req.file) throw new Error('NO_FILE');
+    const prepared = await this.payload.prepareOutbound(req.file);
+    return this.send({ ...req, file: undefined, type: req.type || 'data', pointer: prepared.pointer, subject: req.subject || ('文件：' + prepared.pointer.name) }, { session });
+  }
   request(req, { waitS = 60, expect = 'ack', session = null } = {}) {
     const r = this.send(req, { session });
     if (r.fanout) return Promise.resolve({ mid: r.fanout.map((x) => x.mid), result: 'fanout' });
@@ -250,6 +260,7 @@ export class LeolinkNode extends EventEmitter {
   /** 决策器：入站分发。 */
   async #dispatch(env, via) {
     this.emit('inbound', env, via);
+    if (env.type === 'data' && env.pointer) this.payload.schedulePull(env);
     if (env.type === 'ack') { this.#handleAck(env); return; }
     if (env.type === 'card') { this.store.inboxUpdate(env.mid, { state: 'delivered', delivered_to: 'card' }); return; }
     const pending = env.type === 'reply' ? this.pending.get(env.re) : null;
@@ -293,7 +304,7 @@ export class LeolinkNode extends EventEmitter {
   bind({ role, adapter, sessionId = null, push = true }) { const arr = this.bindings.get(role) || []; const b = { adapter, sessionId, push }; const i = arr.findIndex((x) => x.adapter === adapter && x.sessionId === sessionId); if (i >= 0) arr[i] = b; else arr.push(b); this.bindings.set(role, arr); this.store.eventPut('bind', { role, adapter: adapter.id, sessionId, push }); return true; }
   status() {
     const peers = this.store.peerAll().map((p) => ({ machine: p.machine, roles: p.roles, caps: p.caps, link: Boolean(this.links.up(p.machine)), lastSeenAgoS: p.last_seen_ts ? Math.round((Date.now() - p.last_seen_ts) / 1000) : null, rttMs: this.links.up(p.machine)?.rttMs ?? p.last_rtt_ms, source: p.source, nextWindowInS: nextWindowMs(p.schedule, Date.now()) ? Math.round((nextWindowMs(p.schedule, Date.now()) - Date.now()) / 1000) : null }));
-    return { machine: this.cfg.machine, role: this.cfg.role, nodekey: nodekey(this.identity.publicKeyHex), pubkey: this.identity.publicKeyHex, relay: this.cfg.relay.enabled, listen: this.cfg.listen, uptimeS: Math.round(process.uptime()), peers, links: this.links.status(), outbox: this.store.bundleCounts(), inbox: this.store.inboxCounts(), bindings: [...this.bindings].map(([role, arr]) => ({ role, targets: arr.map((b) => ({ adapter: b.adapter.id, sessionId: b.sessionId, push: b.push })) })), adapters: [...this.adapters.values()].map((a) => ({ id: a.id, caps: a.caps || [] })), pending: this.pending.size, rssMb: Math.round(process.memoryUsage().rss / 1048576) };
+    return { machine: this.cfg.machine, role: this.cfg.role, nodekey: nodekey(this.identity.publicKeyHex), pubkey: this.identity.publicKeyHex, relay: this.cfg.relay.enabled, listen: this.cfg.listen, uptimeS: Math.round(process.uptime()), peers, links: this.links.status(), outbox: this.store.bundleCounts(), payload: this.store.payloadCounts(), inbox: this.store.inboxCounts(), bindings: [...this.bindings].map(([role, arr]) => ({ role, targets: arr.map((b) => ({ adapter: b.adapter.id, sessionId: b.sessionId, push: b.push })) })), adapters: [...this.adapters.values()].map((a) => ({ id: a.id, caps: a.caps || [] })), pending: this.pending.size, rssMb: Math.round(process.memoryUsage().rss / 1048576) };
   }
   /** 手动触发一次巡检（测试/CLI 用）。 */
   async sweep() { return this.#housekeeping(); }
@@ -308,6 +319,7 @@ export class LeolinkNode extends EventEmitter {
       if (!relayed) continue;
       if (now - b.updated_ts > this.cfg.custodyTimeoutS * 1000) { const reroutes = ((b.meta && b.meta.reroutes) || 0) + 1; this.store.bundleUpdate(b.id, reroutes <= 3 ? { state: 'queued', next_try_ts: now, last_error: 'CUSTODY_TIMEOUT', meta: { ...(b.meta || {}), reroutes } } : { last_error: 'CUSTODY_TIMEOUT_REROUTE_EXHAUSTED' }); this.store.eventPut('custody.timeout', { mid: b.id, holder, reroutes }); }
     }
+    this.payload.resume();
     if (this.mirror) {
       for (const env of this.mirror.scan((mid) => this.store.inboxGet(mid))) this.#ingestRoom(env);
     }
