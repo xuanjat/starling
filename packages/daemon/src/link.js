@@ -12,6 +12,7 @@ export class Link extends EventEmitter {
     this.tx = new Cipher(tx); this.rx = new Cipher(rx); this.rttMs = rttMs; this.log = log; this.initiator = initiator;
     this.state = 'up'; this.upSince = Date.now(); this.lastPongMs = Date.now(); this.bytesIn = 0; this.bytesOut = 0; this.framesIn = 0; this.framesOut = 0;
     this.codec = new FrameCodec(1 << 20); this.pendingPings = new Map(); this.pingId = 0;
+    this.ready = false; this.preFrames = []; // activate() 前收到的业务帧先缓存：此时上层尚未在 'up' 后挂 'frame' 监听（D-032）
     socket.setNoDelay(true);
     socket.on('data', (chunk) => this.#onData(chunk));
     const down = (why) => this.#down(why);
@@ -21,11 +22,17 @@ export class Link extends EventEmitter {
     for (const f of preroll) this.#handleFrame(f);
   }
   #handleFrame(f) {
-    let obj; try { obj = JSON.parse(this.rx.open(f).toString('utf8')); } catch (e) { if (process.env.LEOLINK_TRACE_DOWN) this.log('debug', 'bad_frame.raw', { hex: f.toString('hex').slice(0, 48) }); return this.#down('bad_frame:' + e.message); }
+    let obj; try { obj = JSON.parse(this.rx.open(f).toString('utf8')); } catch (e) { if (process.env.STARLING_TRACE_DOWN) this.log('debug', 'bad_frame.raw', { hex: f.toString('hex').slice(0, 48) }); return this.#down('bad_frame:' + e.message); }
     this.framesIn++;
     if (obj.op === 'ping') { this.send({ op: 'pong', id: obj.id }); return; }
     if (obj.op === 'pong') { const p = this.pendingPings.get(obj.id); if (p) { this.pendingPings.delete(obj.id); this.lastPongMs = Date.now(); this.rttMs = Date.now() - p.ts; p.resolve(this.rttMs); } return; }
+    if (!this.ready) { this.preFrames.push(obj); return; }
     this.emit('frame', obj, this);
+  }
+  /** 标记链路可交付：缓存帧在下一个 macrotask 重放（届时 LinkManager 已 emit 'up'、上层已挂监听）。 */
+  activate() {
+    if (this.ready) return; this.ready = true;
+    setImmediate(() => { const fs = this.preFrames; this.preFrames = []; for (const f of fs) { if (this.state !== 'up') break; this.emit('frame', f, this); } });
   }
   #onData(chunk) {
     this.bytesIn += chunk.length;
@@ -47,7 +54,7 @@ export class Link extends EventEmitter {
       try { this.send({ op: 'ping', id }); } catch (e) { clearTimeout(t); reject(e); }
     });
   }
-  #down(why) { if (this.state === 'down') return; this.state = 'down'; if (process.env.LEOLINK_TRACE_DOWN) this.log('debug', 'link.down.trace', { why, initiator: this.initiator, stack: new Error().stack.split('\n').slice(2, 7).join(' | ') }); try { this.socket.destroy(); } catch {} this.emit('down', why, this); }
+  #down(why) { if (this.state === 'down') return; this.state = 'down'; if (process.env.STARLING_TRACE_DOWN) this.log('debug', 'link.down.trace', { why, initiator: this.initiator, stack: new Error().stack.split('\n').slice(2, 7).join(' | ') }); try { this.socket.destroy(); } catch {} this.emit('down', why, this); }
   close(why = 'closed') { this.#down(why); }
 
   /** 主动建链。address: tcp://host:port。expect: {machine, pubkey} */
@@ -70,6 +77,7 @@ export class Link extends EventEmitter {
     socket.removeAllListeners('error');
     const link = new Link({ socket, machine, remoteMachine: ack.machine, remoteRole: ack.role, remoteCaps: ack.caps, tx: keys.c2s, rx: keys.s2c, log, initiator: true, preroll });
     link.rttMs = await link.ping(timeoutMs).catch(() => null);
+    link.activate();
     return link;
   }
   /** 被动接受。allowPubkey(machine) → hex | null */
@@ -89,7 +97,9 @@ export class Link extends EventEmitter {
     const shared = x25519Shared(eph, hello.ephPub);
     const keys = deriveKeys(hello, ack, shared);
     socket.removeAllListeners('error');
-    return new Link({ socket, machine, remoteMachine: hello.machine, remoteRole: hello.role, remoteCaps: hello.caps, tx: keys.s2c, rx: keys.c2s, log, initiator: false, preroll });
+    const link = new Link({ socket, machine, remoteMachine: hello.machine, remoteRole: hello.role, remoteCaps: hello.caps, tx: keys.s2c, rx: keys.c2s, log, initiator: false, preroll });
+    link.activate();
+    return link;
   }
 }
 export function parseAddress(address) { const m = /^(tcp|ssh):\/\/([^:/]+):(\d+)$/.exec(address); if (!m) throw new Error('BAD_ADDRESS:' + address); return { proto: m[1], host: m[2], port: Number(m[3]) }; }

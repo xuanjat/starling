@@ -4,14 +4,14 @@
  * 仅在调用被中止（ABORTED）时抛错，交由宿主按取消处理。
  */
 import { ENVELOPE_PARAMS, BOOL, TYPES, looseOutput } from './schema.js';
-import { LeolinkError } from './client.js';
+import { StarlingError } from './client.js';
 
-/** link_request／link_task 最长等 300s，给宿主的超时留 20s 余量。 */
+/** starling_request／starling_task 最长等 300s，给宿主的超时留 20s 余量。 */
 export const REQUEST_TIMEOUT_MS = 320_000;
-export const TOOL_NAMES = ['link_send', 'link_request', 'link_status', 'link_inbox', 'link_bind', 'link_task'];
+export const TOOL_NAMES = ['starling_send', 'starling_request', 'starling_status', 'starling_inbox', 'starling_bind', 'starling_task'];
 
 /**
- * @param {{client: import('./client.js').LeolinkClient, getSessionId?: (exec:any)=>string|null|undefined, role?: string, sessionId?: string|null, caps?: string[], stats?: object}} deps
+ * @param {{client: import('./client.js').StarlingClient, getSessionId?: (exec:any)=>string|null|undefined, role?: string, sessionId?: string|null, caps?: string[], stats?: object}} deps
  * @returns {Array<{name:string, description:string, parameters:object, output:object, execute:(args:any, exec:any)=>Promise<object>}>}
  */
 export function createTools(deps) {
@@ -25,28 +25,28 @@ export function createTools(deps) {
   const run = async (fn) => {
     try { return await fn(); }
     catch (e) {
-      if (e instanceof LeolinkError && e.code === 'ABORTED') { const err = new Error('ABORTED'); err.code = 'ABORTED'; throw err; }
+      if (e instanceof StarlingError && e.code === 'ABORTED') { const err = new Error('ABORTED'); err.code = 'ABORTED'; throw err; }
       return fail(e);
     }
   };
   const dest = (args) => {
     const to = pick(args.to), to_role = pick(args.to_role);
-    if (!to && !to_role) throw new LeolinkError('BAD_DESTINATION', 'to 与 to_role 至少给一个');
+    if (!to && !to_role) throw new StarlingError('BAD_DESTINATION', 'to 与 to_role 至少给一个');
     return { ...(to ? { to } : {}), ...(to_role ? { to_role } : {}) };
   };
   const envelope = (args, type) => {
     const p = { ...dest(args), type, subject: pick(args.subject), body: pick(args.body), pointer: args.pointer || undefined, task: args.task || undefined, re: pick(args.re), ttl_s: num(args.ttl_s), priority: pick(args.priority), file: pick(args.file) };
     if (p.file && !args.type) p.type = 'data';
     for (const k of Object.keys(p)) if (p[k] === undefined || p[k] === null || p[k] === '') delete p[k];
-    if ((type === 'reply' || type === 'ack') && !p.re) throw new LeolinkError('RE_REQUIRED', type + ' 必须带 re（所回复的 mid）');
-    if (type === 'task' && !p.task) throw new LeolinkError('TASK_REQUIRED', 'type=task 必须给 task:{title,prompt}');
-    if (p.pointer && (!p.pointer.path || !p.pointer.sha256 || p.pointer.bytes === undefined)) throw new LeolinkError('POINTER_INCOMPLETE', 'pointer 需同时给 path／sha256／bytes');
+    if ((type === 'reply' || type === 'ack') && !p.re) throw new StarlingError('RE_REQUIRED', type + ' 必须带 re（所回复的 mid）');
+    if (type === 'task' && !p.task) throw new StarlingError('TASK_REQUIRED', 'type=task 必须给 task:{title,prompt}');
+    if (p.pointer && (!p.pointer.path || !p.pointer.sha256 || p.pointer.bytes === undefined)) throw new StarlingError('POINTER_INCOMPLETE', 'pointer 需同时给 path／sha256／bytes');
     return p;
   };
 
   return [
-    t('link_send',
-      '通过 leo-link 向另一台机器（或某角色／能力）发送一条信封并立即返回 mid 与预计到达时间（ETA）。不等待对方确认；需要等待确认或回复请用 link_request／link_task。',
+    t('starling_send',
+      '通过 starling 向另一台机器（或某角色／能力）发送一条信封并立即返回 mid 与预计到达时间（ETA）。不等待对方确认；需要等待确认或回复请用 starling_request／starling_task。',
       { type: 'object', properties: { ...ENVELOPE_PARAMS, type: { ...ENVELOPE_PARAMS.type, default: 'note' } }, required: [] },
       (args) => run(async () => {
         const type = TYPES.includes(args?.type) ? args.type : 'note';
@@ -56,8 +56,8 @@ export function createTools(deps) {
         return out;
       })),
 
-    t('link_request',
-      '通过 leo-link 发送一条信封并等待对端 ack（默认）或 reply；超过 wait_s 秒返回 result:"timeout"（不是报错，信封仍留在发件箱按 ETA 投递）。expect:"reply" 时对端需以 type=reply、re=本 mid 回复。',
+    t('starling_request',
+      '通过 starling 发送一条信封并等待对端 ack（默认）或 reply；超过 wait_s 秒返回 result:"timeout"（不是报错，信封仍留在发件箱按 ETA 投递）。expect:"reply" 时对端需以 type=reply、re=本 mid 回复。',
       { type: 'object', properties: { ...ENVELOPE_PARAMS, type: { ...ENVELOPE_PARAMS.type, default: 'ask' }, wait_s: { type: 'integer', description: '最长等待秒数，1～300，默认 60' }, expect: { type: 'string', enum: ['ack', 'reply'], description: '等待 ack 还是 reply，默认 ack' } }, required: [] },
       async (args, exec) => run(async () => {
         const a = args || {};
@@ -70,8 +70,8 @@ export function createTools(deps) {
       }),
       REQUEST_TIMEOUT_MS),
 
-    t('link_status',
-      '查看本机 leo-link 节点状态：本机 machine／role、对端（peers，含链路是否在线与 RTT）、链路、发件箱／收件箱计数、角色绑定与适配器能力，以及本插件的连接状态。',
+    t('starling_status',
+      '查看本机 starling 节点状态：本机 machine／role、对端（peers，含链路是否在线与 RTT）、链路、发件箱／收件箱计数、角色绑定与适配器能力，以及本插件的连接状态。',
       { type: 'object', properties: {}, required: [] },
       () => run(async () => {
         const s = await client.status();
@@ -79,7 +79,7 @@ export function createTools(deps) {
         return { ok: true, node: { machine: s.machine, role: s.role, uptimeS: s.uptimeS, relay: Boolean(s.relay), nodekey: s.nodekey }, peers, links: s.links, outbox: s.outbox, inbox: s.inbox, bindings: s.bindings, adapters: s.adapters, pending: s.pending, plugin: pluginHealth(client, stats) };
       })),
 
-    t('link_inbox',
+    t('starling_inbox',
       '列出或确认本机收件箱。action:"list" 返回待处理／已推送的信封摘要；action:"ack" 对一条信封确认收件——确认即视为已投递，守护进程会向源端回 ack（ack:false 只标记不回 ack）。',
       { type: 'object', properties: {
         action: { type: 'string', enum: ['list', 'ack'], description: 'list 或 ack，默认 list' },
@@ -93,7 +93,7 @@ export function createTools(deps) {
       (args) => run(async () => {
         const a = args || {};
         if (a.action === 'ack') {
-          if (!a.id) throw new LeolinkError('BAD_PARAMS', 'action=ack 必须给 id');
+          if (!a.id) throw new StarlingError('BAD_PARAMS', 'action=ack 必须给 id');
           const r = await client.inboxAck({ id: a.id, deliveredTo: a.delivered_to || null, ack: a.ack !== false });
           return { ok: true, id: a.id, confirmed: Boolean(r?.ok), ack: a.ack !== false };
         }
@@ -101,7 +101,7 @@ export function createTools(deps) {
         return { ok: true, count: rows.length, items: rows.map(inboxRow) };
       })),
 
-    t('link_bind',
+    t('starling_bind',
       '把当前会话绑定到本机某个角色，使该角色的入站信封由插件直接投递到本会话（push）。同一角色可多次绑定；action:"unbind" 解除本连接对该角色的绑定。适配器能力（caps）由插件配置决定，含 sessions.create 时无绑定的 task 会被派发到本插件创建新会话。',
       { type: 'object', properties: {
         role: { type: 'string', description: '角色名，默认 ' + defaultRole },
@@ -117,12 +117,12 @@ export function createTools(deps) {
           return { ok: true, action: 'unbind', role, bindings: client.bindings() };
         }
         const sessionId = a.session_id || getSessionId(exec) || null;
-        if (!sessionId) throw new LeolinkError('NO_SESSION', '无法确定当前会话：请在会话内调用或给 session_id');
+        if (!sessionId) throw new StarlingError('NO_SESSION', '无法确定当前会话：请在会话内调用或给 session_id');
         const r = await client.bind({ role, sessionId, push: a.push !== false });
         return { ok: true, action: 'bind', ...r, bindings: client.bindings() };
       })),
 
-    t('link_task',
+    t('starling_task',
       '向对端发送一条 task（type=task）并可选等待 ack／reply。对端插件收到 task 后：若有角色绑定则投递到绑定会话，否则在其本机创建新会话执行 prompt。wait_s>0 时等待结果；超过 wait_s 返回 result:"timeout"。',
       { type: 'object', properties: {
         to: ENVELOPE_PARAMS.to, to_role: ENVELOPE_PARAMS.to_role,
@@ -189,16 +189,16 @@ export function humanMs(ms) {
 export function truncate(s, n) { if (s === undefined || s === null) return s; const str = String(s); return str.length > n ? str.slice(0, n) + '…' : str; }
 
 function fail(e) {
-  const code = String(e?.code || (e?.name === 'LeolinkError' ? 'LEOLINK_ERROR' : 'ERROR'));
+  const code = String(e?.code || (e?.name === 'StarlingError' ? 'STARLING_ERROR' : 'ERROR'));
   // 守护进程错误码形如 NO_DESTINATION:<machine>，提示按冒号前的基础码查表
   const base = code.split(':')[0];
   return { ok: false, error: code, message: e?.message || String(e), ...(HINTS[base] ? { hint: HINTS[base] } : {}) };
 }
 const HINTS = {
-  NOT_CONNECTED: '本机 leolinkd 未连接：确认守护进程已启动，或检查插件配置 socketPath',
-  DISCONNECTED: '与 leolinkd 的连接中断，稍后重试',
-  TIMEOUT: 'leolinkd 未在期限内响应',
-  NO_DESTINATION: '目标机器未登记：用 link_status 查看 peers，或改用 to_role',
+  NOT_CONNECTED: '本机 starlingd 未连接：确认守护进程已启动，或检查插件配置 socketPath',
+  DISCONNECTED: '与 starlingd 的连接中断，稍后重试',
+  TIMEOUT: 'starlingd 未在期限内响应',
+  NO_DESTINATION: '目标机器未登记：用 starling_status 查看 peers，或改用 to_role',
   BAD_DESTINATION: '请给 to（机器名／role:<r>／cap:<c>）或 to_role',
   RE_REQUIRED: 'reply／ack 必须带 re（原信封 mid）',
   INVALID: '信封校验失败：检查 body≤2048 字节、subject≤120 字、prompt≤8192 字节、ttl_s≤30 天、不含凭据样文本、pointer 需含 path／sha256／bytes',

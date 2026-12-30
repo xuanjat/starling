@@ -33,7 +33,7 @@ test('T13 直达 custody 不因超时重发；custody.timeout 事件不出现', 
 test('T13b CLI card 只构造节点不拨号：5s 内退出且不产生 link.up 事件', async () => {
   const run = promisify(execFile);
   const before = A.store.eventTail(200).filter((e) => e.kind === 'link.up').length;
-  const { stdout } = await run(process.execPath, [new URL('../../packages/daemon/bin/leolink.js', import.meta.url).pathname, 'card', '--machine', 'nuomi'], { env: { ...process.env, LEOLINK_HOME: idA.home }, timeout: 5000 });
+  const { stdout } = await run(process.execPath, [new URL('../../packages/daemon/bin/starling.js', import.meta.url).pathname, 'card', '--machine', 'nuomi'], { env: { ...process.env, STARLING_HOME: idA.home }, timeout: 5000 });
   const card = JSON.parse(stdout);
   assert.equal(card.machine, 'nuomi');
   const after = A.store.eventTail(200).filter((e) => e.kind === 'link.up').length;

@@ -1,5 +1,5 @@
 /**
- * 假 leolinkd：用 net.createServer 走与 packages/daemon/src/api.js 相同的 JSON 行协议，
+ * 假 starlingd：用 net.createServer 走与 packages/daemon/src/api.js 相同的 JSON 行协议，
  * 形状按真实守护进程复刻（bind／adapter.caps／send／request／inbox.*／session.created／status／ping／unbind）。
  * 只服务测试，不依赖 packages/core。
  */
@@ -12,7 +12,7 @@ const TYPES = ['ask', 'reply', 'note', 'data', 'ack', 'task', 'card'];
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function startFakeDaemon(opts = {}) {
-  const dir = opts.dir || mkdtempSync(join(tmpdir(), 'leolink-fake-'));
+  const dir = opts.dir || mkdtempSync(join(tmpdir(), 'starling-fake-'));
   const socketPath = opts.socketPath || join(dir, 'fake.sock');
   const state = {
     machine: opts.machine || 'alpha',

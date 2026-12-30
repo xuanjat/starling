@@ -1,7 +1,7 @@
 import net from 'node:net';
 import { EventEmitter } from 'node:events';
 
-/** 最小假 leolinkd：JSON 行协议（{id,method,params} → {id,ok,result|error}），实现 status/ping/send/request/inbox.list/inbox.ack。
+/** 最小假 starlingd：JSON 行协议（{id,method,params} → {id,ok,result|error}），实现 status/ping/send/request/inbox.list/inbox.ack。
  * 记录全部 calls；每次响应前先推一条 inbound 事件（其 id 故意等于本次 JSON-RPC id）以考验客户端按 event 优先判别。 */
 export const DEFAULT_PEERS = [
   { machine: 'tangyuan', roles: ['room'], caps: ['sessions'] },

@@ -1,0 +1,2 @@
+nuomi_node,nuomi_listen,a30_link,a30_rtt_ms,transport
+nuomi/lead,"{""host"":""0.0.0.0"",""port"":4820}",true,11,ssh -N -L 127.0.0.1:48300 → a30 127.0.0.1:4820 (SL/1 over TCP)

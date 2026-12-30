@@ -1,0 +1,12 @@
+op,bytes,ops,us_per_op,p50_ms,p95_ms,mean_ms,sd_ms,min_ms,max_ms
+ed25519 sign 2KB,2048,5000,29.13,,,,,,
+ed25519 verify 2KB,2048,5000,79.73,,,,,,
+x25519 shared,,5000,26.19,,,,,,
+hkdf derive 32B,,5000,3.55,,,,,,
+chacha20-poly1305 seal,1024,3000,3.25,,,,,,
+chacha20-poly1305 open,1024,3000,3.5,,,,,,
+sha256,1024,3000,1.8,,,,,,
+chacha20-poly1305 seal,65536,3000,39.25,,,,,,
+chacha20-poly1305 open,65536,3000,35.35,,,,,,
+sha256,65536,3000,31.25,,,,,,
+full SL/1 handshake incl. TCP (loopback),,50,,1.21,1.78,1.35,0.64,1.06,5.62

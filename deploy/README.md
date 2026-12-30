@@ -1,12 +1,12 @@
 # 部署
 
-目标：守护进程 leolinkd 独立于 dsh-web（R-02：dsh-web 重启不影响传输；可用 systemctl 从外部救回）。
+目标：守护进程 starlingd 独立于 dsh-web（R-02：dsh-web 重启不影响传输；可用 systemctl 从外部救回）。
 
 ## 1. 机器上初始化（一次性）
 ```bash
-node ~/leo-link/packages/daemon/bin/leolink.js init --machine <机器名> --role <角色> --host 127.0.0.1 --port 4820
+node ~/starling/packages/daemon/bin/starling.js init --machine <机器名> --role <角色> --host 127.0.0.1 --port 4820
 ```
-生成 `~/.leolink/`：`keys/`（Ed25519 身份）、`config.json`、`peers.json`、`leolink.db`。
+生成 `~/.starling/`：`keys/`（Ed25519 身份）、`config.json`、`peers.json`、`starling.db`。
 把输出里的 `pubkey`（节点公钥）交给对端写入 peers.json。
 
 ## 2. peers.json（白名单＝密钥＋地址＋角色；只有这里面的机器能建链）
@@ -20,12 +20,12 @@ node ~/leo-link/packages/daemon/bin/leolink.js init --machine <机器名> --role
 `config.json` 的 `persistentPeers: ["a30"]` 让该对端链路常驻（断链后指数退避重连，类比失链重捕）。
 
 ## 3. 常驻
-- 有 sudo（系统级，本机 nuomi 用法）：`sudo cp leo-link/deploy/leolink@.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now leolink@dsh`
-- 无 sudo（用户级，A30 用法）：`mkdir -p ~/.config/systemd/user && cp leo-link/deploy/leolink-user.service ~/.config/systemd/user/leolink.service && systemctl --user daemon-reload && systemctl --user enable --now leolink`；再 `sudo loginctl enable-linger $USER` 让用户管理器在无登录时也常驻。
+- 有 sudo（系统级，本机 nuomi 用法）：`sudo cp starling/deploy/starling@.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now starling@dsh`
+- 无 sudo（用户级，A30 用法）：`mkdir -p ~/.config/systemd/user && cp starling/deploy/starling-user.service ~/.config/systemd/user/starling.service && systemctl --user daemon-reload && systemctl --user enable --now starling`；再 `sudo loginctl enable-linger $USER` 让用户管理器在无登录时也常驻。
 
 ## 4. 验证
 ```bash
-node ~/leo-link/packages/daemon/bin/leolink.js status
-node ~/leo-link/packages/daemon/bin/leolink.js send --to a30 --type ask --subject 测试 --body 在吗 --wait 60 --expect ack
-node ~/leo-link/packages/daemon/bin/leolink.js inbox --ack
+node ~/starling/packages/daemon/bin/starling.js status
+node ~/starling/packages/daemon/bin/starling.js send --to a30 --type ask --subject 测试 --body 在吗 --wait 60 --expect ack
+node ~/starling/packages/daemon/bin/starling.js inbox --ack
 ```

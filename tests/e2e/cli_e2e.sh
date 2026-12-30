@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# CLI 端到端：两个真实 leolinkd 进程（nuomi ↔ tangyuan 回环），只用 bin/leolink.js 子命令驱动
+# CLI 端到端：两个真实 starlingd 进程（nuomi ↔ tangyuan 回环），只用 bin/starling.js 子命令驱动
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-LL() { node "$ROOT/packages/daemon/bin/leolink.js" "$@"; }
-T="$(mktemp -d /tmp/leolink-e2e.XXXXXX)"
+LL() { node "$ROOT/packages/daemon/bin/starling.js" "$@"; }
+T="$(mktemp -d /tmp/starling-e2e.XXXXXX)"
 PA=$(python3 - <<'PY'
 import socket
 s=socket.socket(); s.bind(('127.0.0.1',0)); print(s.getsockname()[1]); s.close()
@@ -27,8 +27,8 @@ EOF
 cat > "$T/B/peers.json" <<EOF
 {"nuomi": {"pubkey": "$PUB_A", "addresses": ["tcp://127.0.0.1:$PA"], "roles": ["lead"]}}
 EOF
-node "$ROOT/packages/daemon/bin/leolink.js" start --home "$T/A" --machine nuomi > "$T/A.log" 2>&1 & pids+=($!)
-node "$ROOT/packages/daemon/bin/leolink.js" start --home "$T/B" --machine tangyuan > "$T/B.log" 2>&1 & pids+=($!)
+node "$ROOT/packages/daemon/bin/starling.js" start --home "$T/A" --machine nuomi > "$T/A.log" 2>&1 & pids+=($!)
+node "$ROOT/packages/daemon/bin/starling.js" start --home "$T/B" --machine tangyuan > "$T/B.log" 2>&1 & pids+=($!)
 for i in $(seq 1 40); do LL status "${A[@]}" > /dev/null 2>&1 && LL status "${B[@]}" > /dev/null 2>&1 && break; sleep 0.25; done
 LL status "${A[@]}" | grep -q '"machine": "nuomi"' || fail "A status 不含 machine=nuomi"
 LL status "${B[@]}" | grep -q '"machine": "tangyuan"' || fail "B status 不含 machine=tangyuan"
@@ -51,7 +51,7 @@ kill "${pids[1]}"; wait "${pids[1]}" 2>/dev/null || true
 LL send "${A[@]}" --to tangyuan --type task --subject "离线任务" --task '{"title":"计算 1+1","prompt":"请计算 1+1 并回复","expect":"reply"}' > "$T/A.task.json"
 grep -q '"state": "queued"' "$T/A.task.json" || fail "离线时 task 应为 queued：$(cat "$T/A.task.json")"
 LL queue "${A[@]}" | grep -q '离线任务' || fail "queue 未列出离线任务"
-node "$ROOT/packages/daemon/bin/leolink.js" start --home "$T/B" --machine tangyuan >> "$T/B.log" 2>&1 & pids[1]=$!
+node "$ROOT/packages/daemon/bin/starling.js" start --home "$T/B" --machine tangyuan >> "$T/B.log" 2>&1 & pids[1]=$!
 for i in $(seq 1 80); do LL inbox "${B[@]}" 2>/dev/null | grep -q '离线任务' && break; sleep 0.25; done
 LL inbox "${B[@]}" | grep -q 'type=task 离线任务' || fail "B 重启后未收到离线任务"
 for i in $(seq 1 40); do LL queue "${A[@]}" --state custody 2>/dev/null | grep -q '离线任务' && break; sleep 0.25; done

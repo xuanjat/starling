@@ -1,0 +1,2 @@
+route,msgs,mean_ms,sd_ms,p50_ms,p95_ms,min_ms,max_ms
+nuomi→a30 (ssh forward),50,12.62,4.22,11.42,22,8.69,31.99

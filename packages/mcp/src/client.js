@@ -4,19 +4,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir, platform } from 'node:os';
 
-/** 本地 API 地址解析。与 leolinkd（daemon/src/config.js）的默认规则保持一致，但不 import daemon 内部文件。
- * 优先级：显式参数 > LEOLINK_SOCKET > win32 默认 tcp://127.0.0.1:<LEOLINK_API_PORT|4819>
- * > unix：<XDG_RUNTIME_DIR|/tmp>/leolink/<machine>.sock；machine 取 LEOLINK_MACHINE > <LEOLINK_HOME|~/.leolink>/config.json 的 machine > node。 */
+/** 本地 API 地址解析。与 starlingd（daemon/src/config.js）的默认规则保持一致，但不 import daemon 内部文件。
+ * 优先级：显式参数 > STARLING_SOCKET > win32 默认 tcp://127.0.0.1:<STARLING_API_PORT|4819>
+ * > unix：<XDG_RUNTIME_DIR|/tmp>/starling/<machine>.sock；machine 取 STARLING_MACHINE > <STARLING_HOME|~/.starling>/config.json 的 machine > node。 */
 export function resolveSocket(explicit) {
   if (explicit) return String(explicit);
-  if (process.env.LEOLINK_SOCKET) return process.env.LEOLINK_SOCKET;
-  if (platform() === 'win32') return 'tcp://127.0.0.1:' + (Number(process.env.LEOLINK_API_PORT) || 4819);
-  const machine = process.env.LEOLINK_MACHINE || machineFromConfig() || 'node';
-  return join(process.env.XDG_RUNTIME_DIR || '/tmp', 'leolink', machine + '.sock');
+  if (process.env.STARLING_SOCKET) return process.env.STARLING_SOCKET;
+  if (platform() === 'win32') return 'tcp://127.0.0.1:' + (Number(process.env.STARLING_API_PORT) || 4819);
+  const machine = process.env.STARLING_MACHINE || machineFromConfig() || 'node';
+  return join(process.env.XDG_RUNTIME_DIR || '/tmp', 'starling', machine + '.sock');
 }
 function machineFromConfig() {
   try {
-    const file = join(process.env.LEOLINK_HOME || join(homedir(), '.leolink'), 'config.json');
+    const file = join(process.env.STARLING_HOME || join(homedir(), '.starling'), 'config.json');
     if (!existsSync(file)) return null;
     const cfg = JSON.parse(readFileSync(file, 'utf8'));
     return typeof cfg.machine === 'string' && cfg.machine ? cfg.machine : null;
@@ -31,14 +31,14 @@ export function parseAddress(socket) {
   }
   return { path: socket };
 }
-const DISCONNECTED = 'DAEMON_DISCONNECTED: 与 leolinkd 的连接已断开（守护进程退出或重启），请重试';
+const DISCONNECTED = 'DAEMON_DISCONNECTED: 与 starlingd 的连接已断开（守护进程退出或重启），请重试';
 function clientClosedError() { const e = new Error('CLIENT_CLOSED: 客户端已关闭'); e.code = 'CLIENT_CLOSED'; return e; }
 
-/** 最小 JSON 行客户端（leolinkd 本地 API）。
+/** 最小 JSON 行客户端（starlingd 本地 API）。
  * 请求一行 {id, method, params}，响应一行 {id, ok, result|error[, code]}；服务端还会主动推送 {event, ...}
  * （inbound 事件自带 id 字段，所以必须先按 event 判别，再按 id 匹配响应）。连接断开后下一次 call 自动重连。
  * 事件：emit('event', msg) 与 emit(<event>, msg)；close 时 reject 全部未决请求（code=DAEMON_DISCONNECTED）。 */
-export class LeolinkClient extends EventEmitter {
+export class StarlingClient extends EventEmitter {
   constructor({ socket = resolveSocket(), connectTimeoutMs = 3000, callTimeoutMs = 30000, log = () => {} } = {}) {
     super();
     this.socketPath = socket;
@@ -134,7 +134,7 @@ export class LeolinkClient extends EventEmitter {
   }
   #down(e) {
     const code = (e && (e.code || e.message)) || 'ECONNREFUSED';
-    const err = new Error('DAEMON_DOWN: ' + this.socketPath + ' (' + code + ')。leolinkd 未运行或不可达：先执行 leolink start；或用 LEOLINK_SOCKET（unix socket 路径或 tcp://127.0.0.1:4819）指定本地 API 地址');
+    const err = new Error('DAEMON_DOWN: ' + this.socketPath + ' (' + code + ')。starlingd 未运行或不可达：先执行 starling start；或用 STARLING_SOCKET（unix socket 路径或 tcp://127.0.0.1:4819）指定本地 API 地址');
     err.code = 'DAEMON_DOWN';
     err.cause = e;
     return err;

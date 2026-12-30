@@ -11,7 +11,7 @@ function fileSha256(path) {
 }
 
 /**
- * 载荷管理（D-023）：语义信道只走指针，文件本体在 LL/1 链路上按块拉取（stop-and-wait）。
+ * 载荷管理（D-023）：语义信道只走指针，文件本体在 SL/1 链路上按块拉取（stop-and-wait）。
  * 发送侧：prepareOutbound(path) 把文件复制进 payload.dir/outbox/<sha256>-<name>，指针指向该副本；只允许分享 shareRoots 内的文件。
  * 接收侧：pull(env) 向 env.from 逐块拉取 → 落 payload.dir/inbox/<sha256>.part → 校验 sha256 → 改名 <sha256>-<name>。
  */
@@ -79,11 +79,19 @@ export class PayloadManager {
     const ptr = env && env.pointer; if (!ptr || !ptr.sha256) return Promise.resolve(null);
     const sha256 = ptr.sha256;
     const done = this.store.payloadGet(sha256);
-    if (done && done.state === 'ready') return Promise.resolve(done);
-    if (this.active.has(sha256)) return this.active.get(sha256);
+    if (done && done.state === 'ready') { this.#announce(env, done, 0, true); return Promise.resolve(done); } // 内容寻址去重：同文件再次送达也要发 payload.ready（D-028）
+    if (this.active.has(sha256)) return this.active.get(sha256).then((row) => { if (row && row.state === 'ready') this.#announce(env, row, 0, true); return row; });
     const p = this.#pull(env, link).finally(() => this.active.delete(sha256));
     this.active.set(sha256, p);
     return p;
+  }
+
+  /** 发 payload.ready（事件表 + 日志 + 节点事件）。deduped=true 表示本地已有同 sha256 文件，未走网络。 */
+  #announce(env, row, ms, deduped) {
+    const sha256 = row.sha256, total = row.bytes, local = row.local_path, from = env.from;
+    this.store.eventPut('payload.ready', { mid: env.mid, sha256, bytes: total, local_path: local, from, ms, deduped });
+    this.log('info', 'payload ready' + (deduped ? ' (deduped)' : ''), { mid: env.mid, sha256: sha256.slice(0, 12), bytes: total, ms });
+    this.node.emit('payload.ready', { mid: env.mid, sha256, bytes: total, local_path: local, from, ms, deduped });
   }
 
   async #pull(env, link) {
@@ -113,10 +121,9 @@ export class PayloadManager {
       const local = join(this.inboxDir, sha256.slice(0, 16) + '-' + name);
       renameSync(part, local);
       this.store.payloadPut({ sha256, mid: env.mid, bytes: total, local_path: local, state: 'ready', ts: this.store.payloadGet(sha256)?.ts });
-      this.store.eventPut('payload.ready', { mid: env.mid, sha256, bytes: total, local_path: local, from, ms: Date.now() - started });
-      this.log('info', 'payload ready', { mid: env.mid, sha256: sha256.slice(0, 12), bytes: total, ms: Date.now() - started });
-      this.node.emit('payload.ready', { mid: env.mid, sha256, bytes: total, local_path: local, from, ms: Date.now() - started });
-      return this.store.payloadGet(sha256);
+      const row = this.store.payloadGet(sha256);
+      this.#announce(env, row, Date.now() - started, false);
+      return row;
     } catch (e) {
       const retriable = /CHUNK_TIMEOUT|LINK_DOWN|ECONN|PULL_TIMEOUT|NO_ROUTE|ETIMEDOUT/.test(e.message);
       this.store.payloadPut({ sha256, mid: env.mid, bytes: ptr.bytes, state: retriable ? 'pending' : 'failed', error: e.message, ts: this.store.payloadGet(sha256)?.ts });

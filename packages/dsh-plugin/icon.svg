@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-  <!-- leo-link：两颗卫星经一条激光链路相连（原创图形，扁平，无背景） -->
+  <!-- starling：两颗卫星经一条激光链路相连（原创图形，扁平，无背景） -->
   <g fill="none" stroke="#2f6f8f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <!-- 链路：长连接不轻拆 -->
     <path d="M13.5 13.5 L22.5 22.5" stroke="#c9892b" stroke-width="2"/>

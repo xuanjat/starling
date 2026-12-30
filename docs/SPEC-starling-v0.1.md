@@ -1,6 +1,6 @@
-# leo-link 规范 v0.1（LL/1）
+# starling 规范 v0.1（SL/1）
 
->项目代号：leo-link（「激光传输计划」）。定位：Murmuration 的定向链路层（Directed Link Layer）——在房间（纯文本、轮询、审计）与 Matrix（人类可见实时聊天）之外，为跨设备、跨 harness 的 agent 提供定向点对点、会话感知、离线容忍、自动路由的数据与请求传输。本规范是全部实现、测试与文档的唯一依据；改动须走 docs/DECISIONS.md 记录。
+>项目代号：starling（「激光传输计划」）。定位：Murmuration 的定向链路层（Directed Link Layer）——在房间（纯文本、轮询、审计）与 Matrix（人类可见实时聊天）之外，为跨设备、跨 harness 的 agent 提供定向点对点、会话感知、离线容忍、自动路由的数据与请求传输。本规范是全部实现、测试与文档的唯一依据；改动须走 docs/DECISIONS.md 记录。
 
 ## 0 设计目标与非目标
 
@@ -17,7 +17,7 @@
 
 ## 1 术语与 LEO 类比
 
-| LEO 激光星间链路 | leo-link 对应物 |
+| LEO 激光星间链路 | starling 对应物 |
 |---|---|
 | 星历（TLE） | 节点卡 node card：地址、角色、能力、值守时间表（接触计划） |
 | 预指向（TLE 预报） | 握手前先读目标节点卡，按候选地址顺序尝试 |
@@ -36,31 +36,31 @@
     ┌──────────── 本机（任一 OS） ──────────────────────────────┐
     │  DSH Host 进程                 其他 harness                │
     │  ┌──────────────┐             ┌──────────────┐            │
-    │  │ leo-link-dsh │             │ leo-link-mcp │  裸 CLI     │
-    │  │ Host 平面工具 │             │ MCP stdio    │  leolink   │
+    │  │ starling-dsh │             │ starling-mcp │  裸 CLI     │
+    │  │ Host 平面工具 │             │ MCP stdio    │  starling   │
     │  │ + 本地适配器  │             │              │            │
     │  └──────┬───────┘             └──────┬───────┘   │        │
     │         │  unix socket / 127.0.0.1 JSON 行协议           │
     │  ┌──────▼──────────────────────────────────────▼───────┐  │
-    │  │ leolinkd 守护进程（systemd user unit）                 │  │
+    │  │ starlingd 守护进程（systemd user unit）                 │  │
     │  │ 决策器 → 发射器（发件箱/路由/建链） → 接收器（监听/入库）│  │
-    │  │ 存储：$LEOLINK_HOME/leolink.db（sqlite）               │  │
+    │  │ 存储：$STARLING_HOME/starling.db（sqlite）               │  │
     │  └──────┬───────────────────────────────────────────────┘  │
     └─────────┼──────────────────────────────────────────────────┘
-       LAN 直连 TCP        WAN：SSH 转发 / 中继机 leolinkd --relay   / OV 房间镜像（兜底）
+       LAN 直连 TCP        WAN：SSH 转发 / 中继机 starlingd --relay   / OV 房间镜像（兜底）
 
 守护进程是唯一的状态持有者；插件与 MCP 只是「本地适配器」（adapter）：向守护进程登记本 harness 能做什么（投递到会话、创建会话），并订阅入站事件。守护进程对 harness 一无所知。
 
 ## 3 身份、密钥与信任
 
 - 节点身份 = 机器名 machine（与房间坐标一致，如 nuomi、tangyuan、a30），角色 role 单独标注。
-- 每节点一对 Ed25519 身份密钥（$LEOLINK_HOME/keys/id_ed25519.{pem,pub}），公钥指纹 sha256 前 16 字节 hex 作 nodekey。
-- 信任模型：白名单。$LEOLINK_HOME/peers.json 列出 {machine → pubkey(hex)、addresses[]、roles[]、caps[]、schedule[]、relay}。未知 machine 或公钥不匹配 → 拒绝并记事件。策略 open/closed 可配，默认 closed。
+- 每节点一对 Ed25519 身份密钥（$STARLING_HOME/keys/id_ed25519.{pem,pub}），公钥指纹 sha256 前 16 字节 hex 作 nodekey。
+- 信任模型：白名单。$STARLING_HOME/peers.json 列出 {machine → pubkey(hex)、addresses[]、roles[]、caps[]、schedule[]、relay}。未知 machine 或公钥不匹配 → 拒绝并记事件。策略 open/closed 可配，默认 closed。
 - 链路加密：握手时双方各出 X25519 临时密钥，用身份密钥签名临时公钥＋时间戳＋nonce（Noise-XX 简化），双方派生方向密钥（HKDF-SHA256，盐 = 握手转录哈希），之后所有帧 ChaCha20-Poly1305 加密（12 字节计数器 nonce）。实现只用 Node 内置 crypto。
 - 防重放：±300 s 时间窗＋一次性 nonce 缓存（sqlite nonces 表）；信封层按 mid 去重（发件箱/收件箱主键）。
 - 红线：信封 body 不得含凭据（正则扫描 token/password/BEGIN PRIVATE KEY，命中拒发）；链路不传 Shell 命令；守护进程不执行任何远端指令。
 
-## 4 信封格式 LL/1（与房间协议 v1.4 兼容）
+## 4 信封格式 SL/1（与房间协议 v1.4 兼容）
 
 线上为 UTF-8 JSON 对象；签名字段 sig = Ed25519(身份私钥, sha256(canonical(header)))，canonical = 按 key 字典序排序、无空白、UTF-8。
 
@@ -130,21 +130,21 @@ card = {machine, nodekey, roles[], caps[], addresses[{proto:"tcp"|"ssh"|"room", 
 
 ## 9 本地 API（守护进程 ↔ 适配器/CLI）
 
-传输：unix socket（Linux/macOS：$XDG_RUNTIME_DIR/leolink/<machine>.sock，权限 0600）；Windows 用 127.0.0.1:4819。协议：JSON 行（一行一请求/响应），请求 {id, method, params}，响应 {id, ok, result|error}；事件推送 {event, params}。
+传输：unix socket（Linux/macOS：$XDG_RUNTIME_DIR/starling/<machine>.sock，权限 0600）；Windows 用 127.0.0.1:4819。协议：JSON 行（一行一请求/响应），请求 {id, method, params}，响应 {id, ok, result|error}；事件推送 {event, params}。
 方法：status；send{to,to_role,type,subject,body,pointer,task,ttl_s,at}；request{同 send, wait_s, expect:"ack"|"reply"}；inbox.list{role,limit,state}；inbox.ack{id}；bind{role,sessionId,push,caps[]}；unbind{role}；peers；card.publish；link.open{machine}；link.close{machine}；queue.list；events.tail{limit}。
 事件：inbound{envelope}、delivered{id,to}、link.up/link.down{machine}、ack{mid}、session.created{taskId,sessionId}（适配器上报）。
 at 参数：定时发送（接触计划驱动，消除「发布方会话中断」单点）。
 
-## 10 DSH 插件 leo-link-dsh
+## 10 DSH 插件 starling-dsh
 
-- 打包：bundle，cordis.patch.yml 顶层 insert（Host 平面，先例 murmuration-tools），name=leo-link-tools，inject=["tools"]；config:{machine, socket}。engines.dsh "^0.3.0-rc.4"。
-- 工具（全工作区、全会话、全 preset 可见）：link_send、link_request、link_status、link_inbox、link_bind、link_task。参数用 JSON Schema；返回紧凑 JSON（≤2 KB）。
-- 本地适配器：apply 内连 unix socket，caps=["sessions.deliver","sessions.create"]；会话投递优先 sessionController.resolveAgent(sessionId).steer/followup，失败则退化为收件箱 pull；link_task 对本机新会话 → sessionController.create 后 followup（写法照 dsh-schedule runtime）。待复核项见 R4 Q3/Q4。
+- 打包：bundle，cordis.patch.yml 顶层 insert（Host 平面，先例 murmuration-tools），name=starling-tools，inject=["tools"]；config:{machine, socket}。engines.dsh "^0.3.0-rc.4"。
+- 工具（全工作区、全会话、全 preset 可见）：starling_send、starling_request、starling_status、starling_inbox、starling_bind、starling_task。参数用 JSON Schema；返回紧凑 JSON（≤2 KB）。
+- 本地适配器：apply 内连 unix socket，caps=["sessions.deliver","sessions.create"]；会话投递优先 sessionController.resolveAgent(sessionId).steer/followup，失败则退化为收件箱 pull；starling_task 对本机新会话 → sessionController.create 后 followup（写法照 dsh-schedule runtime）。待复核项见 R4 Q3/Q4。
 - 插件不持有状态；守护进程不在时工具返回明确错误与修复指引。
 
-## 11 MCP 适配器 leo-link-mcp
+## 11 MCP 适配器 starling-mcp
 
-- 依赖官方 @modelcontextprotocol/sdk，stdio 传输；工具与 §10 同名同参（去掉 link_ 前缀冲突时加 leolink_）；caps=["sessions.deliver"]（只能把入站内容作为下一次工具结果返回，不能主动创建会话——这是 MCP 无状态模型的边界，文档如实说明）。
+- 依赖官方 @modelcontextprotocol/sdk，stdio 传输；工具与 §10 同名同参（去掉 link_ 前缀冲突时加 starling_）；caps=["sessions.deliver"]（只能把入站内容作为下一次工具结果返回，不能主动创建会话——这是 MCP 无状态模型的边界，文档如实说明）。
 - 适用：Claude Code、Codex CLI、Gemini CLI、Cursor 等任何支持 MCP 的 harness。
 
 ## 12 传输矩阵
@@ -153,7 +153,7 @@ at 参数：定时发送（接触计划驱动，消除「发布方会话中断�
 |---|---|---|---|
 | direct tcp | 同 LAN | 0.0.0.0:4820 可达 | 对端离线 → 入发件箱等待窗口 |
 | ssh 转发 | WAN（现有 SSH 通道） | ssh -N -L 4830:127.0.0.1:4820 <host>（守护进程可代起） | 同上 |
-| relay | WAN（中继机 A30/云吞常驻 leolinkd --relay） | 对端能出站连中继 | 中继持久化 custody，收方上线后送达 |
+| relay | WAN（中继机 A30/云吞常驻 starlingd --relay） | 对端能出站连中继 | 中继持久化 custody，收方上线后送达 |
 | room | 兜底 | 房间镜像目录（本地路径或 sshfs/Syncthing/rsync 同步夹） | 天然异步；ETA 以值守时隙计 |
 
 ### 12.1 地址发现（激光链路的「信标 / 不确定锥扫描」）
@@ -163,7 +163,7 @@ at 参数：定时发送（接触计划驱动，消除「发布方会话中断�
 | 通道 | 机制 | 适用 | 配置 |
 |---|---|---|---|
 | 多播信标 | UDP 239.255.77.77:4821，每 10s 广播签名公告 {machine,role,port,caps,ts,idPub,sig}；收到已知对端的信标即 peerUpsert(addresses=[tcp://源地址:port], source=lan) | 普通家用/办公 LAN（无入站过滤） | `discovery.enabled`（默认 true）、`intervalS`、`interfaces`、`mcastIf`；主机开了 ufw/INPUT DROP 时收不到（nuomi 实测），需放行 `ufw allow in on <if> to 239.255.77.77 port 4821 proto udp` |
-| 主动握手扫描 | 对 `discovery.scan` 列出的 /24（3 段）或单机（4 段）逐址发起真实 LL/1 握手（500ms 超时、并发 32），验对端 hello_ack 自签名→查白名单→补地址，探测完即断（不建链） | 加固主机、多播被拦、对端只开 4820 入站 | `discovery.scan: ["192.168.50"]`、`scanIntervalS`（300）、`scanPort`、`scanTimeoutMs`、`scanConcurrency`；启动 3s 后首扫 |
+| 主动握手扫描 | 对 `discovery.scan` 列出的 /24（3 段）或单机（4 段）逐址发起真实 SL/1 握手（500ms 超时、并发 32），验对端 hello_ack 自签名→查白名单→补地址，探测完即断（不建链） | 加固主机、多播被拦、对端只开 4820 入站 | `discovery.scan: ["192.168.50"]`、`scanIntervalS`（300）、`scanPort`、`scanTimeoutMs`、`scanConcurrency`；启动 3s 后首扫 |
 
 被扫描方仍按 `policy.unknownPeers=closed` 拒绝非白名单来源（握手 UNKNOWN_PEER），所以扫描成功的前提是双方互列公钥——发现的只是「地址」，不是「信任」。
 
@@ -184,7 +184,7 @@ R-01 不在唯一管理通道上在线改道（守护进程不动 ssh 配置）�
 | T7 | 集成 | 重放/坏签名/未知节点 | 拒绝且事件可查 |
 | T8 | 集成 | relay 模式三方 | A→relay→B 离线存储后送达 |
 | T9 | 集成 | 入站分发到绑定会话、限流 | 推送/入箱/deferred 正确 |
-| T10 | e2e | DSH 插件工具在会话可见、link_send 到另一节点 | 本会话调用成功 |
+| T10 | e2e | DSH 插件工具在会话可见、starling_send 到另一节点 | 本会话调用成功 |
 | T11 | e2e | nuomi↔A30 经 SSH 转发/relay | 跨机往返 <2 s |
 | T12 | 集成 | 同一信封重复投递 | 只入箱一次、只分发一次 |
 | T13 | 集成 | LAN 多播信标：对端地址未知，仅凭签名信标补地址后直连 | 回环 lo 上 beacon→peers→custody |
@@ -200,7 +200,7 @@ M0 文档与骨架 → M1 核心库（身份/信封/存储/路由/计划）→ M
 
 ## 16 载荷分块拉取（D-023，2026-12-30 增补）
 
-- 语义信道只走指针；文件本体经同一条 LL/1 链路拉取（LEO 对位：接触窗口内传大宗载荷）。发送方 `send {file}`／`--file`：守护进程把文件纳入出站载荷区 `~/.leolink/payload/outbox/<sha256前16>-<name>`（已在该目录或 shareRoots 内则原地引用），信封 type 自动为 data、pointer={path,sha256,bytes,name}。
+- 语义信道只走指针；文件本体经同一条 SL/1 链路拉取（LEO 对位：接触窗口内传大宗载荷）。发送方 `send {file}`／`--file`：守护进程把文件纳入出站载荷区 `~/.starling/payload/outbox/<sha256前16>-<name>`（已在该目录或 shareRoots 内则原地引用），信封 type 自动为 data、pointer={path,sha256,bytes,name}。
 - 链路帧新增：`pull{id,mid,sha256,path,offset,len}` → `pull_ok{id,offset,data(base64),total,eof}` 或 `pull_err{id,error}`。发送方只响应 shareRoots 内（`payload.dir/outbox` 与用户配置 `payload.shareRoots`）且被某条已投递信封的 pointer.sha256 引用的文件；越界回 REFUSED、未引用回 NOT_REFERENCED。
 - 接收方：入站 data → `payload.autoPull` 为真则立即拉取；512KB stop-and-wait 写 `payload/inbox/<sha256>.part`，逐块累加、终校 sha256 → rename `<sha256前16>-<name>` → payloads.state=ready，事件 `payload.ready{mid,sha256,bytes,local_path,from,ms}`。错误分类：CHUNK_TIMEOUT／LINK_DOWN／ECONN／PULL_TIMEOUT／NO_ROUTE／ETIMEDOUT → pending（巡检 10s 一次，源机链路在即重拉）；REFUSED／NOT_REFERENCED／SHA256_MISMATCH／SIZE_MISMATCH／TOO_LARGE → failed，事件 `payload.failed{retriable:false}`。
 - API 新增 `payload.list{state,limit}`、`payload.pull{id|mid}`；`inbox.list` 每行附 `payload{state,bytes,local_path,error}`；`status.payload` 为按状态计数。CLI：`send --file`、`payload [--state]`、`pull --id`。DSH 工具与 MCP 工具 `*_send` 接受 `file`。

@@ -27,20 +27,20 @@ export const DEFAULTS = {
 };
 
 export function loadConfig(overrides = {}) {
-  const home = overrides.home || process.env.LEOLINK_HOME || join(homedir(), '.leolink');
+  const home = overrides.home || process.env.STARLING_HOME || join(homedir(), '.starling');
   const file = join(home, 'config.json');
   let fileCfg = {};
   if (existsSync(file)) fileCfg = JSON.parse(readFileSync(file, 'utf8'));
   const cfg = deepMerge(DEFAULTS, fileCfg, overrides);
   cfg.home = home;
-  cfg.machine = overrides.machine || process.env.LEOLINK_MACHINE || fileCfg.machine || 'node';
-  cfg.role = overrides.role || process.env.LEOLINK_ROLE || fileCfg.role || 'lead';
+  cfg.machine = overrides.machine || process.env.STARLING_MACHINE || fileCfg.machine || 'node';
+  cfg.role = overrides.role || process.env.STARLING_ROLE || fileCfg.role || 'lead';
   if (overrides.relay) cfg.relay.enabled = true;
   const peersFile = overrides.peersFile || join(home, 'peers.json');
   cfg.peersFile = peersFile;
   cfg.peers = existsSync(peersFile) ? JSON.parse(readFileSync(peersFile, 'utf8')) : {};
-  cfg.socketPath = overrides.socketPath || process.env.LEOLINK_SOCKET || (process.platform === 'win32' ? 'tcp://127.0.0.1:' + cfg.apiTcpPort : join(process.env.XDG_RUNTIME_DIR || '/tmp', 'leolink', cfg.machine + '.sock'));
-  cfg.dbPath = overrides.dbPath || join(home, 'leolink.db');
+  cfg.socketPath = overrides.socketPath || process.env.STARLING_SOCKET || (process.platform === 'win32' ? 'tcp://127.0.0.1:' + cfg.apiTcpPort : join(process.env.XDG_RUNTIME_DIR || '/tmp', 'starling', cfg.machine + '.sock'));
+  cfg.dbPath = overrides.dbPath || join(home, 'starling.db');
  cfg.payload.dir = overrides.payload?.dir || join(home, 'payload');
  cfg.payload.shareRoots = [join(cfg.payload.dir, 'outbox')].concat(overrides.payload?.shareRoots || []).map((p) => resolvePath(p));
   cfg.tz = cfg.tz || 'Asia/Shanghai';

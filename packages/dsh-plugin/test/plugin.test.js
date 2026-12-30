@@ -15,8 +15,8 @@ function makeAgent(id, status = 'idle') {
 }
 
 /** 仿 DSH 宿主 ctx：effect 立即执行并在 disposeAll 时逆序收尾；tools.register 返回 disposer。 */
-function makeCtx({ agents = {}, createError, noController = false, noCreate = false } = {}) {
-  const fx = { agents, log: [], registered: new Map(), effects: [], flushes: [], created: [], attached: [], resolves: 0, seq: 0 };
+function makeCtx({ agents = {}, createError, noController = false, noCreate = false, cordis = false } = {}) {
+  const fx = { agents, log: [], registered: new Map(), effects: [], flushes: [], created: [], attached: [], resolves: 0, seq: 0, plugins: [] };
   const mkAgent = (id, status) => (fx.agents[id] = makeAgent(id, status));
   for (const [id, status] of Object.entries(agents)) mkAgent(id, status);
   const ctx = {
@@ -30,6 +30,13 @@ function makeCtx({ agents = {}, createError, noController = false, noCreate = fa
     },
   };
   fx.ctx = ctx;
+  if (cordis) {
+    // 仿 cordis：sessionController 只能经子插件 inject 取得；主插件直接访问即抛错
+    const controller = ctx.sessionController;
+    delete ctx.sessionController;
+    ctx.plugin = (p) => { fx.plugins.push(p); return { state: 'pending' }; };
+    fx.activateDeliver = () => { const p = fx.plugins.at(-1); p.apply({ sessionController: controller, effect: ctx.effect }); return p; };
+  }
   fx.disposeAll = () => { for (const e of fx.effects.reverse()) e.d(); };
   return fx;
 }
@@ -53,28 +60,46 @@ async function setup(t, { config = {}, ctxOpts = {}, daemonOpts = {} } = {}) {
 }
 
 test('导出形状：name／inject／TOOL_NAMES；apply 注册六个工具、登记 caps、重放 autoBind 绑定，onReady 给出 handle', async (t) => {
-  assert.equal(name, 'dsh-plugin-leolink'); assert.deepEqual(inject, ['tools']); assert.equal(TOOL_NAMES.length, 6);
+  assert.equal(name, 'dsh-plugin-starling'); assert.deepEqual(inject, ['tools']); assert.equal(TOOL_NAMES.length, 6);
   const { daemon, fx, handle } = await setup(t, { config: { sessionId: 's-1', autoBind: ['general', 'researcher'], role: 'ops', caps: ['sessions.deliver', 'sessions.create', 'custom.cap'] } });
   assert.deepEqual([...fx.registered.keys()].sort(), [...TOOL_NAMES].sort());
   assert.deepEqual(daemon.state.requests.map((r) => r.method), ['adapter.caps', 'bind', 'bind']);
   assert.deepEqual(daemon.calls('adapter.caps')[0], { caps: ['sessions.deliver', 'sessions.create', 'custom.cap'] });
   assert.deepEqual(daemon.calls('bind'), [{ role: 'general', sessionId: 's-1', push: true }, { role: 'researcher', sessionId: 's-1', push: true }]);
-  assert.deepEqual(fx.effects.map((e) => e.label), ['leolink:client', 'leolink:tools', 'leolink:events']);
+  assert.deepEqual(fx.effects.map((e) => e.label), ['starling:client', 'starling:tools', 'starling:events']);
   assert.equal(handle.name, name); assert.deepEqual(handle.toolNames, [...TOOL_NAMES]); assert.equal(handle.config.role, 'ops'); assert.equal(handle.client.state, 'connected');
   assert.deepEqual(handle.stats, { inbound: 0, delivered: 0, created: 0, failed: 0, acked: 0 });
-  assert.ok(fx.log.some(([, lvl, m]) => lvl === 'info' && /已注册工具：link_send/.test(m)));
+  assert.ok(fx.log.some(([, lvl, m]) => lvl === 'info' && /已注册工具：starling_send/.test(m)));
+});
+
+test('cordis 宿主：主插件只 inject tools，会话投递经子插件 inject sessionController 挂接；子插件激活前 caps 不含 sessions.*，激活后补登记并重发 adapter.caps', async (t) => {
+  const { daemon, fx, handle } = await setup(t, { ctxOpts: { cordis: true, agents: { 's-1': 'idle' } }, config: { sessionId: 's-1', autoBind: ['general'] } });
+  assert.equal(fx.plugins.length, 1);
+  assert.equal(fx.plugins[0].inject.join(','), 'sessionController');
+  assert.equal(handle.delivery.controller, null);
+  assert.deepEqual(daemon.calls('adapter.caps')[0], { caps: [] });
+  const before = daemon.calls('adapter.caps').length;
+  fx.activateDeliver();
+  assert.equal(typeof handle.delivery.controller.resolveAgent, 'function');
+  assert.deepEqual([...handle.client.caps].sort(), ['sessions.create', 'sessions.deliver']);
+  await waitFor(() => daemon.calls('adapter.caps').length > before);
+  assert.deepEqual([...daemon.calls('adapter.caps').at(-1).caps].sort(), ['sessions.create', 'sessions.deliver']);
+  daemon.push(inbound(env({ to_role: 'general' })));
+  await waitFor(() => fx.agents['s-1'].calls.length === 1);
+  assert.equal(handle.stats.delivered, 1);
 });
 
 test('宿主无 sessionController（老版本 DSH）：插件照常加载并注册六工具，caps 为空，入站留在收件箱不投递', async (t) => {
   const { daemon, fx, handle } = await setup(t, { ctxOpts: { noController: true }, config: { sessionId: 's-1', autoBind: ['general'] } });
   assert.deepEqual([...fx.registered.keys()].sort(), [...TOOL_NAMES].sort());
   assert.deepEqual(daemon.calls('adapter.caps')[0], { caps: [] });
-  assert.ok(fx.log.some(([, lvl, m]) => lvl === 'info' && /无 sessionController/.test(m)));
+  assert.ok(fx.log.some(([, lvl, m]) => lvl === 'info' && /会话投递待 sessionController 就绪/.test(m)));
+  assert.equal(handle.delivery.controller, null);
   daemon.push(inbound(env()));
   await waitFor(() => handle.stats.inbound === 1);
   await sleep(50);
   assert.equal(handle.stats.delivered, 0); assert.equal(daemon.calls('inbox.ack').length, 0); assert.equal(daemon.calls('session.created').length, 0);
-  assert.ok(fx.log.some(([, , m]) => /留在收件箱等待 link_inbox/.test(m)));
+  assert.ok(fx.log.some(([, , m]) => /留在收件箱等待 starling_inbox/.test(m)));
 });
 
 test('sessionController 无 create：caps 去掉 sessions.create，task 无绑定时不建会话', async (t) => {
@@ -96,8 +121,8 @@ test('inbound note 投递到绑定会话：followup 中继消息、idle 会话 f
   const agent = fx.agents['s-1'];
   assert.equal(agent.calls.length, 1); assert.equal(agent.calls[0][0], 'followup');
   const msg = agent.calls[0][1];
-  assert.equal(msg.role, 'user'); assert.ok(msg.content[0].text.startsWith('【leo-link·入站 note】mid=beta-1')); assert.match(msg.content[0].text, /主题：周报/);
-  assert.deepEqual(msg.source, { kind: 'leo-link', form: 'relay', machine: 'beta', role: 'researcher', mid: 'beta-1', type: 'note' });
+  assert.equal(msg.role, 'user'); assert.ok(msg.content[0].text.startsWith('【starling·入站 note】mid=beta-1')); assert.match(msg.content[0].text, /主题：周报/);
+  assert.deepEqual(msg.source, { kind: 'starling', form: 'relay', machine: 'beta', role: 'researcher', mid: 'beta-1', type: 'note' });
   assert.deepEqual(fx.flushes, [agent.session]);
   assert.deepEqual(daemon.calls('inbox.ack'), [{ id: 'beta-1', delivered_to: 'session:s-1', ack: true }]);
   assert.equal(daemon.state.inbox[0].state, 'delivered'); assert.equal(handle.stats.acked, 1); assert.equal(handle.stats.inbound, 1);
@@ -113,7 +138,7 @@ test('task 无绑定会话：创建新会话（cwd／agentPreset／挂工作区�
   assert.deepEqual(fx.created, [{ cwd: '/w/leo', agentPreset: 'researcher', id: 'new-1' }]);
   assert.deepEqual(fx.attached, [['/w/leo', 'new-1']]);
   const msg = fx.agents['new-1'].calls[0][1];
-  assert.match(msg.content[0].text, /【leo-link·入站 task】mid=task-1/); assert.match(msg.content[0].text, /任务：跑实验（优先级 high）/); assert.match(msg.content[0].text, /提示词：\n执行 A 并回报/);
+  assert.match(msg.content[0].text, /【starling·入站 task】mid=task-1/); assert.match(msg.content[0].text, /任务：跑实验（优先级 high）/); assert.match(msg.content[0].text, /提示词：\n执行 A 并回报/);
   assert.equal(msg.source.type, 'task');
   assert.deepEqual(daemon.calls('session.created'), [{ task_id: 'task-1', sessionId: 'new-1' }]);
   assert.deepEqual(daemon.calls('inbox.ack'), [], 'task 新建会话不走 inbox.ack');
@@ -197,12 +222,12 @@ test('ack 配置：onDeliver=false 不回执；sendAck=false 时 inbox.ack 携�
   b.daemon.push(inbound(env({ mid: 'a-2' })));
   await waitFor(() => b.handle.stats.acked === 1);
   assert.deepEqual(b.daemon.calls('inbox.ack'), [{ id: 'a-2', delivered_to: 'session:s-1', ack: false }]);
-  assert.match(b.fx.agents['s-1'].calls[0][1].content[0].text, /link_inbox（action=ack，id=a-2）/);
+  assert.match(b.fx.agents['s-1'].calls[0][1].content[0].text, /starling_inbox（action=ack，id=a-2）/);
 });
 
 test('deliver.mode 透传；tools.exclude；dispose 收尾关闭客户端、注销工具与事件', async (t) => {
-  const { fx, handle } = await setup(t, { ctxOpts: { agents: { 's-1': 'running' } }, config: { sessionId: 's-1', deliver: { mode: 'steer' }, tools: { exclude: ['link_task', 'link_bind'] } } });
-  assert.equal(fx.registered.size, 4); assert.equal(handle.toolNames.length, 4); assert.equal(handle.toolNames.includes('link_task'), false);
+  const { fx, handle } = await setup(t, { ctxOpts: { agents: { 's-1': 'running' } }, config: { sessionId: 's-1', deliver: { mode: 'steer' }, tools: { exclude: ['starling_task', 'starling_bind'] } } });
+  assert.equal(fx.registered.size, 4); assert.equal(handle.toolNames.length, 4); assert.equal(handle.toolNames.includes('starling_task'), false);
   handle.client.emit('inbound', inbound(env({ mid: 's-1' })));
   await waitFor(() => handle.stats.delivered === 1);
   assert.equal(fx.agents['s-1'].calls[0][0], 'steer'); assert.equal(fx.flushes.length, 0, 'running 会话不 flush');

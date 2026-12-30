@@ -1,17 +1,17 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { LeolinkClient, resolveSocket } from './client.js';
+import { StarlingClient, resolveSocket } from './client.js';
 import { TOOLS, TOOL_NAMES, describeError } from './tools.js';
 
 export const VERSION = '0.1.0';
-export const SERVER_NAME = 'leolink-mcp';
-export const INSTRUCTIONS = 'leo-link：跨设备、跨 harness 的 agent 协作数据传输层，本机守护进程 leolinkd 是唯一状态持有者。' +
-  '用法：先 leolink_status 查看 peers（machine/roles/caps/是否在线）；leolink_send 发消息（对端离线则排队等待接触窗口），leolink_request 发送并等 ack/reply，leolink_task 派发任务；' +
-  '定期 leolink_inbox 拉取发给本机的消息，处理完再用 ack=true 确认。to 支持 machine | role:R | cap:C。边界：MCP 适配器只能拉取（pull），守护进程不会向它推送。';
+export const SERVER_NAME = 'starling-mcp';
+export const INSTRUCTIONS = 'starling：跨设备、跨 harness 的 agent 协作数据传输层，本机守护进程 starlingd 是唯一状态持有者。' +
+  '用法：先 starling_status 查看 peers（machine/roles/caps/是否在线）；starling_send 发消息（对端离线则排队等待接触窗口），starling_request 发送并等 ack/reply，starling_task 派发任务；' +
+  '定期 starling_inbox 拉取发给本机的消息，处理完再用 ack=true 确认。to 支持 machine | role:R | cap:C。边界：MCP 适配器只能拉取（pull），守护进程不会向它推送。';
 
-/** 日志只写 stderr：stdout 是 MCP stdio 通道，绝不能写别的东西。LEOLINK_MCP_DEBUG=1 时输出 debug 级。 */
-export function makeLogger(level = process.env.LEOLINK_MCP_DEBUG ? 'debug' : 'warn') {
+/** 日志只写 stderr：stdout 是 MCP stdio 通道，绝不能写别的东西。STARLING_MCP_DEBUG=1 时输出 debug 级。 */
+export function makeLogger(level = process.env.STARLING_MCP_DEBUG ? 'debug' : 'warn') {
   const lv = { debug: 10, info: 20, warn: 30, error: 40 };
   const cur = lv[level] ?? 20;
   return (name, msg, extra) => {
@@ -23,9 +23,9 @@ export function makeLogger(level = process.env.LEOLINK_MCP_DEBUG ? 'debug' : 'wa
 const publicTool = ({ run, ...t }) => t;
 const toolError = (text) => ({ isError: true, content: [{ type: 'text', text }] });
 function checkArgs(tool, args) {
-  if (tool.name === 'leolink_status' || tool.name === 'leolink_inbox') return null;
+  if (tool.name === 'starling_status' || tool.name === 'starling_inbox') return null;
   if (typeof args.to !== 'string' || !args.to.trim()) return '参数错误：to 必填，写法 machine | role:R | cap:C（例如 tangyuan、role:room、cap:relay）';
-  if (tool.name === 'leolink_task') {
+  if (tool.name === 'starling_task') {
     if (typeof args.title !== 'string' || !args.title.trim()) return '参数错误：title 必填（任务标题）';
     if (typeof args.prompt !== 'string' || !args.prompt.trim()) return '参数错误：prompt 必填（任务说明）';
   }
@@ -35,7 +35,7 @@ function checkArgs(tool, args) {
 
 /** 组装 MCP Server：注册 tools/list 与 tools/call，工具异常统一转 isError 文本（含修复指引）。 */
 export function createMcpServer({ client, log = makeLogger() } = {}) {
-  if (!client) throw new Error('createMcpServer: 缺少 client（LeolinkClient）');
+  if (!client) throw new Error('createMcpServer: 缺少 client（StarlingClient）');
   const server = new Server({ name: SERVER_NAME, version: VERSION }, { capabilities: { tools: { listChanged: false } }, instructions: INSTRUCTIONS });
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS.map(publicTool) }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
@@ -59,10 +59,10 @@ export function createMcpServer({ client, log = makeLogger() } = {}) {
 }
 
 export const USAGE = [
-  'leolink-mcp：把本机 leolinkd 暴露为 MCP（stdio）工具：' + TOOL_NAMES.join(' / '),
-  '用法：leolink-mcp [--socket PATH|tcp://host:port] [--machine NAME] [--version] [--help]',
-  '环境变量：LEOLINK_SOCKET（本地 API 地址）| LEOLINK_MACHINE（机器名，决定默认 socket）| LEOLINK_HOME（~/.leolink 默认）| LEOLINK_MCP_DEBUG=1（stderr 日志）',
-  '默认 socket：unix $XDG_RUNTIME_DIR/leolink/<machine>.sock（无 XDG_RUNTIME_DIR 时 /tmp/leolink/）；Windows 为 tcp://127.0.0.1:4819',
+  'starling-mcp：把本机 starlingd 暴露为 MCP（stdio）工具：' + TOOL_NAMES.join(' / '),
+  '用法：starling-mcp [--socket PATH|tcp://host:port] [--machine NAME] [--version] [--help]',
+  '环境变量：STARLING_SOCKET（本地 API 地址）| STARLING_MACHINE（机器名，决定默认 socket）| STARLING_HOME（~/.starling 默认）| STARLING_MCP_DEBUG=1（stderr 日志）',
+  '默认 socket：unix $XDG_RUNTIME_DIR/starling/<machine>.sock（无 XDG_RUNTIME_DIR 时 /tmp/starling/）；Windows 为 tcp://127.0.0.1:4819',
 ].join('\n');
 function parseFlags(argv) {
   const o = { _: [] };
@@ -76,14 +76,14 @@ function parseFlags(argv) {
   return o;
 }
 
-/** 启动 stdio MCP server（供 bin/leolink-mcp.js 调用）。stdio 通道关闭或收到 SIGINT/SIGTERM 时结束，返回的 Promise 随之 resolve。 */
+/** 启动 stdio MCP server（供 bin/starling-mcp.js 调用）。stdio 通道关闭或收到 SIGINT/SIGTERM 时结束，返回的 Promise 随之 resolve。 */
 export async function main({ argv = process.argv.slice(2), stdin = process.stdin, stdout = process.stdout } = {}) {
   const flags = parseFlags(argv);
   if (flags.help) { stdout.write(USAGE + '\n'); return; }
   if (flags.version) { stdout.write(VERSION + '\n'); return; }
-  if (flags.machine) process.env.LEOLINK_MACHINE = flags.machine;
+  if (flags.machine) process.env.STARLING_MACHINE = flags.machine;
   const log = makeLogger();
-  const client = new LeolinkClient({ socket: resolveSocket(flags.socket), log });
+  const client = new StarlingClient({ socket: resolveSocket(flags.socket), log });
   client.on('event', (ev) => log('debug', 'daemon event', ev.event));
   client.on('bad_line', (line) => log('warn', 'daemon 发来无法解析的行', line.slice(0, 200)));
   client.on('notice', (e) => log('warn', 'daemon 通知', e.message));

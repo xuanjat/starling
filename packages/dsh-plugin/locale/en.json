@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "leo-link",
-    "description": "Lets the agent send and receive leo-link laser-link envelopes (ask/reply/note/data/task) between machines and harnesses through the local leolinkd.",
+    "title": "starling",
+    "description": "Lets the agent send and receive starling laser-link envelopes (ask/reply/note/data/task) between machines and harnesses through the local starlingd.",
     "detail": "README.md"
   }
 }

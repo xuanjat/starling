@@ -1,0 +1,10 @@
+mode,outage_s,msgs,restart_to_all_delivered_ms,restart_to_first_ms,attempts_mean,backoff_schedule_s
+backoff-only,5,20,507,495,2,5000/15000/60000/300000
+backoff-only,15,20,5637,5523,3,5000/15000/60000/300000
+backoff-only,30,20,50587,50571,4,5000/15000/60000/300000
+backoff-only,60,20,20686,20599,4,5000/15000/60000/300000
+link-triggered,5,20,106,20,2,5000/15000/60000/300000
+link-triggered,15,20,107,20,3,5000/15000/60000/300000
+link-triggered,30,20,106,19,4,5000/15000/60000/300000
+link-triggered,60,20,106,19,4,5000/15000/60000/300000
+both-restart,15,20,603,,2,both-restart

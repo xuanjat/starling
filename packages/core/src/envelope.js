@@ -10,9 +10,10 @@ const HEADER_KEYS = ['v', 'mid', 'from', 'role', 'to', 'to_role', 'ts', 'type', 
 export class MidAllocator {
   constructor(tz = 'Asia/Shanghai') { this.tz = tz; this.last = 0; }
   next(machine, role, nowMs = Date.now()) {
-    const ts = Math.max(nowMs, this.last + 1000);
-    this.last = ts;
-    return { mid: `${machine}-${role}-${fmtStamp(ts, this.tz)}`, ts: isoTz(ts, this.tz), tsMs: ts };
+    // mid 尾部时间戳是单调逻辑钟（同一秒内第 n 条 +n s，保证唯一且可比）；ts 头行始终是真实墙钟（D-029）。
+    const stamp = Math.max(nowMs, this.last + 1000);
+    this.last = stamp;
+    return { mid: `${machine}-${role}-${fmtStamp(stamp, this.tz)}`, ts: isoTz(nowMs, this.tz), tsMs: nowMs };
   }
 }
 export const midStamp = (mid) => { const i = mid.lastIndexOf('-'); return i >= 0 ? mid.slice(i + 1) : mid; };

@@ -6,11 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cleanup, freePort, ident, peerEntry, startNode, waitFor, waitUntil, fakeAdapter, writePeers } from './harness.js';
 
-// T14：data 指针的文件本体经 LL/1 链路分块拉取（D-023）
+// T14：data 指针的文件本体经 SL/1 链路分块拉取（D-023）
 let A, B, idA, idB, portA, portB, tmp;
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 before(async () => {
-  idA = ident('nuomi'); idB = ident('tangyuan'); portA = await freePort(); portB = await freePort(); tmp = mkdtempSync(join(tmpdir(), 'leolink-payload-'));
+  idA = ident('nuomi'); idB = ident('tangyuan'); portA = await freePort(); portB = await freePort(); tmp = mkdtempSync(join(tmpdir(), 'starling-payload-'));
   writePeers(idA.home, { tangyuan: peerEntry({ pubkey: idB.pubkey, addresses: ['tcp://127.0.0.1:' + portB], roles: ['room'] }) });
   writePeers(idB.home, { nuomi: peerEntry({ pubkey: idA.pubkey, addresses: ['tcp://127.0.0.1:' + portA], roles: ['lead'] }) });
   A = await startNode({ name: 'nuomi', role: 'lead', port: portA, home: idA.home });
@@ -52,6 +52,17 @@ test('T14c 关自动拉取：入站 data 留 pending，手动 payload.pull 后 r
     const row = await B.payload.pull(B.store.inboxGet(r.mid).envelope);
     assert.equal(row.state, 'ready'); assert.equal(sha(readFileSync(row.local_path)), sha(buf));
   } finally { B.cfg.payload.autoPull = true; }
+});
+
+test('T14e 去重：同一文件再次发送→对端已有同 sha256 文件→仍发 payload.ready(deduped)（D-028）', async () => {
+  const buf = randomBytes(70000); const path = join(tmp, 'dup.bin'); writeFileSync(path, buf);
+  const r1 = await A.sendFile({ to: 'tangyuan', file: path });
+  const [e1] = await waitFor(B, 'payload.ready', 10000, (x) => x.mid === r1.mid); assert.equal(e1.deduped, false);
+  const r2 = await A.sendFile({ to: 'tangyuan', file: path, subject: '再发一次' });
+  const [e2] = await waitFor(B, 'payload.ready', 10000, (x) => x.mid === r2.mid);
+  assert.equal(e2.deduped, true); assert.equal(e2.ms, 0); assert.equal(e2.local_path, e1.local_path);
+  const listed = B.store.inboxGet(r2.mid); assert.ok(listed, '第二条也入箱');
+  const viaApi = { envelope: listed.envelope, id: r2.mid }; assert.equal(B.store.payloadByMid(r2.mid) || B.store.payloadGet(listed.envelope.pointer.sha256)?.state, 'ready');
 });
 
 test('T14d 吞吐：20MB 随机文件回环分块拉取并校验（耗时记录到 stderr）', async () => {

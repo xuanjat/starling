@@ -1,0 +1,16 @@
+[Unit]
+Description=starling daemon — 跨 harness agent 传输层（Murmuration 定向链路层）
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=STARLING_HOME=%h/.starling
+Environment=STARLING_BIN=%h/starling/packages/daemon/bin/starling.js
+EnvironmentFile=-%h/.starling/starling.env
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/env node ${STARLING_BIN} start
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -10,7 +10,7 @@ after(async () => { for (const n of nodes.reverse()) await n?.stop(); cleanup();
 
 // T11 LAN 发现：对端地址未知，仅凭多播信标（签名）补全地址后直连送达
 test('T11 LAN 发现：信标签名→peers 表补地址→直连送达', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'leolink-lan-'));
+  const base = mkdtempSync(join(tmpdir(), 'starling-lan-'));
   const A = ident('nuomi'), B = ident('tangyuan');
   writePeers(A.home, { tangyuan: peerEntry({ pubkey: B.pubkey, roles: ['lead'] }) }); writePeers(B.home, { nuomi: peerEntry({ pubkey: A.pubkey, roles: ['lead'] }) });
   const pa = await freePort(), pb = await freePort();
@@ -44,7 +44,7 @@ test('T11b LAN 扫描：握手探测补地址→直连送达', async () => {
 
 // T-room 房间镜像兜底：双方互不知地址，仅共享一个同步文件夹；ask 经文件夹送达，ack 经同一文件夹回程
 test('T-room 房间镜像兜底：无地址→落盘同步夹→对端扫描入箱→ack 回程→acked', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'leolink-room-'));
+  const base = mkdtempSync(join(tmpdir(), 'starling-room-'));
   const shared = join(base, 'sync');
   const A = ident('nuomi'), B = ident('tangyuan');
   writePeers(A.home, { tangyuan: peerEntry({ pubkey: B.pubkey, roles: ['lead'] }) }); writePeers(B.home, { nuomi: peerEntry({ pubkey: A.pubkey, roles: ['lead'] }) });

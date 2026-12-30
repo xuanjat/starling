@@ -1,12 +1,12 @@
-# leo-link 工程框架与工作流程 v0.1
+# starling 工程框架与工作流程 v0.1
 
 ## 1 仓库布局
 
-    leo-link/
-      docs/        SPEC-leolink-v0.1.md（规范）ENGINEERING-PLAN.md DECISIONS.md CHANGELOG.md MEASUREMENTS.md
+    starling/
+      docs/        SPEC-starling-v0.1.md（规范）ENGINEERING-PLAN.md DECISIONS.md CHANGELOG.md MEASUREMENTS.md
       research/    R0 总报告（调研综合与研究价值分析）R1–R4 分报告
       packages/core/        纯库，零依赖：identity crypto envelope store router plan util
-      packages/daemon/      leolinkd：listener dialer link outbox inbox api cli
+      packages/daemon/      starlingd：listener dialer link outbox inbox api cli
       packages/dsh-plugin/  DSH Host 平面 bundle（工具＋本地适配器）
       packages/mcp/         MCP stdio 适配器（唯一允许依赖 @modelcontextprotocol/sdk）
       tests/unit tests/integration tests/e2e

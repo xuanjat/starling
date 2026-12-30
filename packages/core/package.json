@@ -1,7 +1,7 @@
 {
-  "name": "@leolink/core",
+  "name": "@starling/core",
   "version": "0.1.0",
-  "description": "leo-link core: identity, envelope LL/1, store, router, link crypto (zero deps)",
+  "description": "starling core: identity, envelope SL/1, store, router, link crypto (zero deps)",
   "type": "module",
   "main": "./src/index.js",
   "exports": { ".": "./src/index.js" },

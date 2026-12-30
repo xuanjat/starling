@@ -1,10 +1,10 @@
-# leo-link · 跨设备、跨 harness 的 agent 传输层（Murmuration 定向链路层）
+# starling · 跨设备、跨 harness 的 agent 传输层（Murmuration 定向链路层）
 
-> 代号 leo-link / 协议 LL/1。借鉴 LEO 卫星激光星间链路（OISL）的十二项可迁移原理，为分散在多台机器、多种 agent harness（DSH / Claude Code / Codex CLI / Gemini CLI / 任意 MCP 客户端）上的 agent 提供**定向、离线容忍、自动路由**的消息与数据传输。是 [Murmuration](https://github.com/xuanjat/murmuration) 房间协议（异步、审计）与 Matrix（人类可见实时聊天）之外的第三条通道，沿用房间信封头与指针格式，不重造轮子。
+> 代号 starling / 协议 SL/1。借鉴 LEO 卫星激光星间链路（OISL）的十二项可迁移原理，为分散在多台机器、多种 agent harness（DSH / Claude Code / Codex CLI / Gemini CLI / 任意 MCP 客户端）上的 agent 提供**定向、离线容忍、自动路由**的消息与数据传输。是 [Murmuration](https://github.com/xuanjat/murmuration) 房间协议（异步、审计）与 Matrix（人类可见实时聊天）之外的第三条通道，沿用房间信封头与指针格式，不重造轮子。
 
 ## 1. 它解决什么
 
-| 现状 | 缺口 | leo-link |
+| 现状 | 缺口 | starling |
 |---|---|---|
 | 房间协议 v1.4：共享纯文本信箱、轮询 300s、值守时隙 1–2h | 延迟下界＝轮询间隔；发布方会话中断即断线（12-09 事故）；无定向点对点 | 常驻守护进程持有发件箱；会话只是适配器，断了不影响已入箱消息 |
 | MCP（agent↔工具，2026-07-28 版彻底无状态）、A2A（agent↔agent，推送须对端在线） | 规范层无离线语义；唯一 store-and-forward 草案（IETF ATP）无实现 | 存储携带转发：queued→custody→acked→done，退避对齐接触窗口，custody 超时改路 |
@@ -15,11 +15,11 @@
 
 ## 2. LEO 激光链路 → agent 传输的映射（节选）
 
-| 激光星间链路 | leo-link |
+| 激光星间链路 | starling |
 |---|---|
 | 高方向性 → 具名 peer 定向链路、并发上限 | 机器级白名单 peers.json；常驻链路 persistentPeers |
 | 捕获开销大（重指向峰值 80s）→ 长连接不轻拆 | keepalive 15s，空闲 600s 才关；断链指数退避 2s→15s 重连 |
-| TLE 预指向 → 握手前先读对端公告 | 节点卡 card_sync；`leolink status` 看 nextWindow |
+| TLE 预指向 → 握手前先读对端公告 | 节点卡 card_sync；`starling status` 看 nextWindow |
 | 失链重捕：8min→30s（递推对端位置） | 缓存对端最近成功地址优先重拨；未知地址时多播信标/握手扫描补地址 |
 | 接触计划预分发 | peers.json 的 schedule（值守时隙）；nextWindow 对齐重试 |
 | 存储携带转发 BPv7/LTP | 发件箱持久化（sqlite）、逐跳 custody、端到端 ack、ttl 过期 |
@@ -30,9 +30,9 @@
 
 ```
  会话/agent ──► DSH Host 插件 link_*  ─┐
- Claude/Codex ─► MCP 适配器 leolink_* ─┼─► unix socket JSON 行 ─► leolinkd（leolink daemon）
- 人工/脚本 ───► CLI leolink           ─┘        发射器 · 接收器 · 决策器（sqlite 发件箱/收件箱）
-                                                          │ LL/1 握手（X25519 临时 + Ed25519 身份签名，ChaCha20-Poly1305）
+ Claude/Codex ─► MCP 适配器 starling_* ─┼─► unix socket JSON 行 ─► starlingd（starling daemon）
+ 人工/脚本 ───► CLI starling           ─┘        发射器 · 接收器 · 决策器（sqlite 发件箱/收件箱）
+                                                          │ SL/1 握手（X25519 临时 + Ed25519 身份签名，ChaCha20-Poly1305）
                                    ┌──────────────────────┼───────────────────────┐
                                tcp:// 直连(LAN)      ssh:// 转发(WAN)         relay 存储转发       room 文件镜像(兜底)
 ```
@@ -46,25 +46,25 @@
 ## 4. 快速开始
 
 ```bash
-cd leo-link && npm test                 # 25 个单测+集成测试，全绿
-node packages/daemon/bin/leolink.js init            # ~/.leolink/{config.json,peers.json,keys/}
-# 编辑 ~/.leolink/peers.json：对端 {pubkey, addresses:[tcp://|ssh://], roles, caps}
-node packages/daemon/bin/leolink.js start           # 前台；或 deploy/ 下的 systemd 单元
-node packages/daemon/bin/leolink.js status
-node packages/daemon/bin/leolink.js send --to a30 --type ask --subject 标题 --body 正文 --wait 20 --expect ack
-node packages/daemon/bin/leolink.js send --to a30 --file ./报告.pdf --subject 附件   # 文件本体经链路分块拉取，对端落 ~/.leolink/payload/inbox/
-node packages/daemon/bin/leolink.js payload --state ready                       # 查看已收到的载荷（local_path）
-node packages/daemon/bin/leolink.js send --to role:compute --type task --task '{"title":"跑基准","prompt":"…"}'
-node packages/daemon/bin/leolink.js inbox            # 列收件箱；--ack --delivered-to session:x 确认并回 ack
-node packages/daemon/bin/leolink.js queue --state queued ; events ; peers ; card --publish ; discover ; scan --subnet 192.168.50
+cd starling && npm test                 # 核心 13 ＋ 集成 19 ＝ 32 个测试，全绿（插件 40、MCP 19 在各自包内 npm test）
+node packages/daemon/bin/starling.js init            # ~/.starling/{config.json,peers.json,keys/}
+# 编辑 ~/.starling/peers.json：对端 {pubkey, addresses:[tcp://|ssh://], roles, caps}
+node packages/daemon/bin/starling.js start           # 前台；或 deploy/ 下的 systemd 单元
+node packages/daemon/bin/starling.js status
+node packages/daemon/bin/starling.js send --to a30 --type ask --subject 标题 --body 正文 --wait 20 --expect ack
+node packages/daemon/bin/starling.js send --to a30 --file ./报告.pdf --subject 附件   # 文件本体经链路分块拉取，对端落 ~/.starling/payload/inbox/
+node packages/daemon/bin/starling.js payload --state ready                       # 查看已收到的载荷（local_path）
+node packages/daemon/bin/starling.js send --to role:compute --type task --task '{"title":"跑基准","prompt":"…"}'
+node packages/daemon/bin/starling.js inbox            # 列收件箱；--ack --delivered-to session:x 确认并回 ack
+node packages/daemon/bin/starling.js queue --state queued ; events ; peers ; card --publish ; discover ; scan --subnet 192.168.50
 ```
 
 ### 接入 agent harness
-- **DSH（全 harness 全会话可见）**：`packages/dsh-plugin`——bundle 顶层 insert 落 Host 平面，工具 `link_send / link_request / link_status / link_inbox / link_bind / link_task` 对所有工作区、所有会话、所有 preset 可见；适配器经 unix socket 连本机 leolinkd；`link_bind` 后入站消息推送到该会话；`link_task` 可在远端建会话执行任务。
-- **任何 MCP 客户端**（Claude Code / Codex / Gemini CLI / Cursor / DSH 的 mcp-manager）：`packages/mcp`——`leolink-mcp` stdio 服务器，工具 `leolink_send / leolink_request / leolink_status / leolink_inbox / leolink_task`。
-- **CLI / 脚本**：`leolink` 子命令齐全，可被 cron、skill、任何 shell 调用。
+- **DSH（全 harness 全会话可见）**：`packages/dsh-plugin`——bundle 顶层 insert 落 Host 平面，工具 `starling_send / starling_request / starling_status / starling_inbox / starling_bind / starling_task` 对所有工作区、所有会话、所有 preset 可见；适配器经 unix socket 连本机 starlingd；`starling_bind` 后入站消息推送到该会话；`starling_task` 可在远端建会话执行任务。
+- **任何 MCP 客户端**（Claude Code / Codex / Gemini CLI / Cursor / DSH 的 mcp-manager）：`packages/mcp`——`starling-mcp` stdio 服务器，工具 `starling_send / starling_request / starling_status / starling_inbox / starling_task`。
+- **CLI / 脚本**：`starling` 子命令齐全，可被 cron、skill、任何 shell 调用。
 
-## 5. 配置（`~/.leolink/config.json`）
+## 5. 配置（`~/.starling/config.json`）
 
 ```json
 { "machine": "nuomi", "role": "lead", "tz": "Asia/Shanghai",
@@ -81,13 +81,13 @@ node packages/daemon/bin/leolink.js queue --state queued ; events ; peers ; card
 ```
 
 - 地址形态：`tcp://host:port`（LAN 直连）、`ssh://alias`（复用既有 SSH 通道，守护进程自动 `ssh -N -L` 转发到对端 127.0.0.1:4820）。
-- 白名单 `peers.json`：`{"<machine>": {"pubkey": "<SPKI hex>", "addresses": [...], "roles": [...], "caps": [...], "relay": [...], "schedule": [...]}}`；公钥由对端 `leolink status` 给出。
+- 白名单 `peers.json`：`{"<machine>": {"pubkey": "<SPKI hex>", "addresses": [...], "roles": [...], "caps": [...], "relay": [...], "schedule": [...]}}`；公钥由对端 `starling status` 给出。
 - LAN 发现只补地址不改信任：多播信标（需放行 `ufw allow in on <if> to 239.255.77.77 port 4821 proto udp`）与主动握手扫描（`discovery.scan`，加固主机可用）。
 
 ## 6. 部署
 
-- Linux 系统级（nuomi，有 sudo，无 systemd --user）：`deploy/leolink@.service` → `leolink@dsh`，`~/.leolink/leolink.env` 可覆盖 `LEOLINK_BIN`。
-- Linux 用户级（a30，linger）：`deploy/leolink-user.service`。
+- Linux 系统级（nuomi，有 sudo，无 systemd --user）：`deploy/starling@.service` → `starling@dsh`，`~/.starling/starling.env` 可覆盖 `STARLING_BIN`。
+- Linux 用户级（a30，linger）：`deploy/starling-user.service`。
 - 步骤见 `deploy/README.md`。已部署：nuomi（Ubuntu 26.04 / Node 24）⇄ a30（Node 22.22.1），RTT 10–21 ms，rss 77 MB。
 
 ## 7. 安全与红线
@@ -101,14 +101,24 @@ node packages/daemon/bin/leolink.js queue --state queued ; events ; peers ; card
 
 ```
 packages/core      零依赖核心库：util/identity/envelope/linkcrypto/store/router
-packages/daemon    leolinkd：link/linkmanager/node/api/roommirror/discovery + CLI bin/leolink.js
+packages/daemon    starlingd：link/linkmanager/node/api/roommirror/discovery + CLI bin/starling.js
 packages/dsh-plugin DSH Host 插件（全 harness 可见）
 packages/mcp       MCP stdio 适配器（@modelcontextprotocol/sdk）
 tests/unit|integration|e2e   单测 / 回环多节点集成 / 真实进程与跨机 e2e
-research/R0–R4     调研报告；docs/ SPEC · ENGINEERING-PLAN · DECISIONS · PROGRESS · MEASUREMENTS
+experiments/       E1–E9 实验脚本（run.mjs 回环、wan.mjs 双机）＋ results/*.csv ＋ plot.py 绘图
+paper/             IEEEtran 论文 main.tex → main.pdf；numbers.tex 由 evidence/gen_numbers.py 从 CSV 生成；figures/ 九张图
+research/R0–R4     调研报告；docs/ SPEC · ENGINEERING-PLAN · DECISIONS · PROGRESS · MEASUREMENTS · WHITELIST · ONBOARDING-tangyuan
 deploy/            systemd 单元与部署说明
 ```
 
 ## 9. 状态（2026-12-30）
 
-M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuomi⇄a30 经 SSH 转发，含离线补送与链路自愈）、LAN 发现（多播信标＋握手扫描）、房间镜像兜底、MCP 适配器（官方 SDK，对真实守护进程 e2e 通过）、**DSH Host 插件已在真实 DSH 0.3.0-rc.4 上安装并实机验证**（出站、入站投递到本会话、跨机 task 自动建会话并回执、link_request 等待 ack）。测试：核心 13 ＋ 集成 18 ＋ 插件 39 ＋ MCP 19 ＝ 89 全绿；CLI e2e（含 3MB 文件）与跨机 e2e 通过。2026-12-30 午间增补（D-023）：`send --file` 文件本体经同一链路分块拉取（发送方只给 shareRoots 内且被已投递信封引用的文件），真实跨机 nuomi→a30 10MB 经 SSH 转发 11.3s 送达、sha256 一致；顺手修掉 deepMerge 嵌套配置共享缺陷（D-024）。2026-12-30 增补：nuomi 已切到局域网配置（listen 0.0.0.0:4820，ufw 放行 4820/tcp 与 4821/udp，每 5 分钟扫描 192.168.50／192.168.0）；修掉两处实机才暴露的问题——`leolink card` 驻留进程每 15s 拨号（D-021）、直达 custody 每 30 分钟重发（D-022）；CLI 新增 `init --public/--scan`、`peers --add/--remove`（文件级）、`start --detach`；插件去掉 engines.dsh 以兼容汤圆 0.2.2-rc.5；Windows 并网指南 docs/ONBOARDING-tangyuan.md。测试：核心 13 ＋ 集成 14 ＋ 插件 38 ＋ MCP 18 ＝ 83 全绿。待办：汤圆并网（用户已拍板稍后开机）、GitHub 独立仓 xuanjat/leo-link（需 tlf 建空仓＋deploy key）、分块传大文件、客户端面板。
+M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuomi⇄a30 经 SSH 转发，含离线补送与链路自愈）、LAN 发现（多播信标＋握手扫描）、房间镜像兜底、MCP 适配器（官方 SDK，对真实守护进程 e2e 通过）、**DSH Host 插件已在真实 DSH 0.3.0-rc.4 上安装并实机验证**（出站、入站投递到本会话、跨机 task 自动建会话并回执、starling_request 等待 ack）。测试：核心 13 ＋ 集成 18 ＋ 插件 39 ＋ MCP 19 ＝ 89 全绿；CLI e2e（含 3MB 文件）与跨机 e2e 通过。2026-12-30 午间增补（D-023）：`send --file` 文件本体经同一链路分块拉取（发送方只给 shareRoots 内且被已投递信封引用的文件），真实跨机 nuomi→a30 10MB 经 SSH 转发 11.3s 送达、sha256 一致；顺手修掉 deepMerge 嵌套配置共享缺陷（D-024）。2026-12-30 增补：nuomi 已切到局域网配置（listen 0.0.0.0:4820，ufw 放行 4820/tcp 与 4821/udp，每 5 分钟扫描 192.168.50／192.168.0）；修掉两处实机才暴露的问题——`starling card` 驻留进程每 15s 拨号（D-021）、直达 custody 每 30 分钟重发（D-022）；CLI 新增 `init --public/--scan`、`peers --add/--remove`（文件级）、`start --detach`；插件去掉 engines.dsh 以兼容汤圆 0.2.2-rc.5；Windows 并网指南 docs/ONBOARDING-tangyuan.md。测试：核心 13 ＋ 集成 14 ＋ 插件 38 ＋ MCP 18 ＝ 83 全绿。待办：汤圆并网（用户已拍板稍后开机）、GitHub 独立仓 xuanjat/starling（需 tlf 建空仓＋deploy key）、分块传大文件、客户端面板。
+
+## 10. 论文与实验（2026-12-30）
+
+- 论文：`paper/main.pdf`（IEEEtran journal，10 页，41 篇参考文献）；源码 `paper/main.tex`，所有测量值来自 `paper/numbers.tex`（142 个宏），宏→CSV→行选择器→文件 sha256 的追溯表在 `paper/evidence/claims.csv`，不手写任何数字。
+- 图：`paper/figures/fig1_architecture`（架构）、`fig2_sequence`（请求／custody／离线分支时序）、`fig3_decision`（发射器与接收器决策流程）、`fig4_latency`、`fig5_routes`、`fig6_offline`、`fig7_routing`、`fig8_discovery`、`fig9_wan`（各 .pdf＋.png）。
+- 实验数据：`experiments/results/e1_latency_payload.csv`（330 行）、`e2_routes.csv`（320）、`e3_offline_tolerance.csv`、`e4_throughput.csv`、`e5_routing_sim.csv`（1159）、`e6_discovery.csv`、`e7a_wan.csv`／`e7b_wan.csv`／`e7c_rss.csv`、`e8_dispatch_wan.csv`、`e9_crypto_cost.csv`。
+- 复现：`node experiments/run.mjs loopback`（E1–E9，串行）→ 双机在线时 `node experiments/wan.mjs` → `~/miniconda3/envs/plot/bin/python experiments/plot.py` → `python3 paper/evidence/gen_numbers.py` → `cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main`。
+- 白名单（添加对端）操作指南：`docs/WHITELIST.md`。

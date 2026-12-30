@@ -8,7 +8,7 @@ export class LinkManager extends EventEmitter {
     super(); this.cfg = cfg; this.identity = identity; this.store = store; this.log = log;
     this.links = new Map(); this.dialing = new Map(); this.persistent = new Set([...(cfg.relayClients || []), ...(cfg.persistentPeers || [])]);
     this.lastGood = new Map(); this.sshForwards = new Map(); this.timers = []; this.reconnectAttempts = new Map(); this.reconnectTimers = new Map();
-    this.keepalive = null; // 由 start() 创建：CLI（leolink card 等）只构造节点，不得拨号/保活
+    this.keepalive = null; // 由 start() 创建：CLI（starling card 等）只构造节点，不得拨号/保活
   }
   start() { if (!this.keepalive) { this.keepalive = setInterval(() => this.#keepalive(), this.cfg.keepaliveS * 1000); this.keepalive.unref(); } }
   up(machine) { const l = this.links.get(machine); return l && l.state === 'up' ? l : null; }
@@ -34,6 +34,11 @@ export class LinkManager extends EventEmitter {
         try {
           const tcp = await this.#tcpFor(addr, machine);
           const link = await Link.dial({ address: tcp, identity: this.identity, machine: this.cfg.machine, role: this.cfg.role, caps: this.#caps(), expect, timeoutMs: this.cfg.dialTimeoutMs, log: this.log, nonceSeen: (n) => this.store.nonceAdd(n, Date.now()) });
+          const old = this.links.get(machine);
+          if (old && old !== link && old.socket.writable && Date.now() - old.upSince < (this.cfg.glareWindowMs || 10000)) {
+            // 同时拨号（glare）：两端各自保留先到的那条、关闭自己拨出的那条——否则会关掉对端仍在握手（ping）中的链路，对端拨号要等到超时（D-033）
+            link.close('duplicate'); this.log('debug', 'dial glare', { machine, kept: 'existing' }); return old;
+          }
           this.#adopt(link, addr, reason);
           return link;
         } catch (e) { lastErr = e; this.log('debug', 'dial failed', { machine, addr, error: e.message }); }

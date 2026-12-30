@@ -9,31 +9,31 @@ const payload = {
 
 test('renderInboundText：全角模板、字段缺省即省略、正文截断、自动回执提示', () => {
   const text = renderInboundText(payload);
-  assert.ok(text.startsWith('【leo-link·入站 note】mid=beta-1'));
+  assert.ok(text.startsWith('【starling·入站 note】mid=beta-1'));
   assert.match(text, /来源：beta，role=researcher → alpha／general，ts=2026-12-29T12:00:00Z，re=alpha-9/);
   assert.match(text, /主题：周报/); assert.match(text, /正文：\n正文/);
   assert.match(text, /指针：\/tmp\/x\.csv（sha256=ab，12 字节）/);
-  assert.match(text, /处理要求：.*link_send 发送 type=reply、re=beta-1、to=beta/);
-  assert.doesNotMatch(text, /link_inbox/, '自动回执模式下不提示手动 ack');
+  assert.match(text, /处理要求：.*starling_send 发送 type=reply、re=beta-1、to=beta/);
+  assert.doesNotMatch(text, /starling_inbox/, '自动回执模式下不提示手动 ack');
   const manual = renderInboundText(payload, { autoAck: false });
-  assert.match(manual, /link_inbox（action=ack，id=beta-1）/);
+  assert.match(manual, /starling_inbox（action=ack，id=beta-1）/);
   const task = renderInboundText({ raw_type: 'task', envelope: { mid: 't-1', from: 'beta', type: 'task', task: { title: '跑实验', prompt: '执行 A', priority: 'high', reply_by: '2026-12-30' } } }, { autoAck: false });
   assert.match(task, /任务：跑实验（优先级 high，reply_by 2026-12-30）/); assert.match(task, /提示词：\n执行 A/);
   const minimal = renderInboundText({ envelope: { mid: 'x', from: 'y' } });
-  assert.match(minimal, /【leo-link·入站 note】mid=x/); assert.match(minimal, /来源：y → \?／general/); assert.doesNotMatch(minimal, /主题：|正文：|指针：|任务：/);
+  assert.match(minimal, /【starling·入站 note】mid=x/); assert.match(minimal, /来源：y → \?／general/); assert.doesNotMatch(minimal, /主题：|正文：|指针：|任务：/);
   const long = renderInboundText({ envelope: { mid: 'x', from: 'y', body: '字'.repeat(50) } }, { maxBodyChars: 10 });
   assert.match(long, /字{10}…（截断，原文 50 字）/);
-  assert.equal(SOURCE_KIND, 'leo-link');
+  assert.equal(SOURCE_KIND, 'starling');
 });
 
 test('makeRelayMessage：role=user、文本块、自定义 source、冻结且每次新 id', () => {
   const m = makeRelayMessage('hello', { machine: 'beta', role: 'researcher', mid: 'beta-1', type: 'note' });
   assert.equal(m.role, 'user');
   assert.deepEqual(m.content, [{ type: 'text', text: 'hello' }]);
-  assert.deepEqual(m.source, { kind: 'leo-link', form: 'relay', machine: 'beta', role: 'researcher', mid: 'beta-1', type: 'note' });
+  assert.deepEqual(m.source, { kind: 'starling', form: 'relay', machine: 'beta', role: 'researcher', mid: 'beta-1', type: 'note' });
   assert.ok(Object.isFrozen(m));
   assert.notEqual(m.id, makeRelayMessage('x').id);
-  assert.deepEqual(makeRelayMessage('x', { machine: undefined, role: null }).source, { kind: 'leo-link', form: 'relay' });
+  assert.deepEqual(makeRelayMessage('x', { machine: undefined, role: null }).source, { kind: 'starling', form: 'relay' });
 });
 
 function makeAgent(id, status = 'idle') {

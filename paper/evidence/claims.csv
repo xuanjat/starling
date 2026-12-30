@@ -1,0 +1,156 @@
+macro,value,source_csv,selector,source_sha256
+\eOneMsgAP,0.8,e1_latency_payload.csv,"kind=message,bytes=64,e2e_ms p50 (n=100)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgAN,1.42,e1_latency_payload.csv,"kind=message,bytes=64,e2e_ms p95 (n=100)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgAMax,9.79,e1_latency_payload.csv,"kind=message,bytes=64,e2e_ms max",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgBP,0.8,e1_latency_payload.csv,"kind=message,bytes=512,e2e_ms p50 (n=100)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgBN,1.04,e1_latency_payload.csv,"kind=message,bytes=512,e2e_ms p95 (n=100)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgBMax,1.5,e1_latency_payload.csv,"kind=message,bytes=512,e2e_ms max",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgCP,0.8,e1_latency_payload.csv,"kind=message,bytes=2048,e2e_ms p50 (n=100)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgCN,1.23,e1_latency_payload.csv,"kind=message,bytes=2048,e2e_ms p95 (n=100)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgCMax,2.65,e1_latency_payload.csv,"kind=message,bytes=2048,e2e_ms max",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIBytes,16384,e1_latency_payload.csv,"kind=file,bytes=16384",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIEe,1.5,e1_latency_payload.csv,"kind=file,bytes=16384,e2e_ms p50 (n=5)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIEeN,4,e1_latency_payload.csv,"kind=file,bytes=16384,e2e_ms p95",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIMBs,39.1,e1_latency_payload.csv,"kind=file,bytes=16384,bytes/pull_ms(p50 or mean) → MB/s",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileISha,5/5,e1_latency_payload.csv,"kind=file,bytes=16384,sha_ok count",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIBytes,65536,e1_latency_payload.csv,"kind=file,bytes=65536",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIEe,1.3,e1_latency_payload.csv,"kind=file,bytes=65536,e2e_ms p50 (n=5)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIEeN,3.8,e1_latency_payload.csv,"kind=file,bytes=65536,e2e_ms p95",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIMBs,156.2,e1_latency_payload.csv,"kind=file,bytes=65536,bytes/pull_ms(p50 or mean) → MB/s",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIISha,5/5,e1_latency_payload.csv,"kind=file,bytes=65536,sha_ok count",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIIBytes,262144,e1_latency_payload.csv,"kind=file,bytes=262144",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIIEe,1.6,e1_latency_payload.csv,"kind=file,bytes=262144,e2e_ms p50 (n=5)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIIEeN,4.6,e1_latency_payload.csv,"kind=file,bytes=262144,e2e_ms p95",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIIMBs,312.5,e1_latency_payload.csv,"kind=file,bytes=262144,bytes/pull_ms(p50 or mean) → MB/s",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIIISha,5/5,e1_latency_payload.csv,"kind=file,bytes=262144,sha_ok count",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIVBytes,1048576,e1_latency_payload.csv,"kind=file,bytes=1048576",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIVEe,2.4,e1_latency_payload.csv,"kind=file,bytes=1048576,e2e_ms p50 (n=5)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIVEeN,15.4,e1_latency_payload.csv,"kind=file,bytes=1048576,e2e_ms p95",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIVMBs,333.3,e1_latency_payload.csv,"kind=file,bytes=1048576,bytes/pull_ms(p50 or mean) → MB/s",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileIVSha,5/5,e1_latency_payload.csv,"kind=file,bytes=1048576,sha_ok count",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVBytes,4194304,e1_latency_payload.csv,"kind=file,bytes=4194304",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVEe,4.7,e1_latency_payload.csv,"kind=file,bytes=4194304,e2e_ms p50 (n=5)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVEeN,55.3,e1_latency_payload.csv,"kind=file,bytes=4194304,e2e_ms p95",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVMBs,333.3,e1_latency_payload.csv,"kind=file,bytes=4194304,bytes/pull_ms(p50 or mean) → MB/s",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVSha,5/5,e1_latency_payload.csv,"kind=file,bytes=4194304,sha_ok count",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVIBytes,16777216,e1_latency_payload.csv,"kind=file,bytes=16777216",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVIEe,15.1,e1_latency_payload.csv,"kind=file,bytes=16777216,e2e_ms p50 (n=5)",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVIEeN,242.6,e1_latency_payload.csv,"kind=file,bytes=16777216,e2e_ms p95",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVIMBs,286.7,e1_latency_payload.csv,"kind=file,bytes=16777216,bytes/pull_ms(p50 or mean) → MB/s",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileVISha,5/5,e1_latency_payload.csv,"kind=file,bytes=16777216,sha_ok count",e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneMsgCount,300,e1_latency_payload.csv,kind=message rows,e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eOneFileCount,30,e1_latency_payload.csv,kind=file rows,e2c3e9fb3800b0e330305ec5a10a9cbe178035d98a50f6001c97403a5e9902d7
+\eTwoDirectCust,0.78,e2_routes.csv,"route=direct,custody_ms p50 (n=100)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoDirectCustN,1.14,e2_routes.csv,"route=direct,custody_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoDirectAckCust,1.31,e2_routes.csv,"route=direct+ack,custody_ms p50 (n=100)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoDirectAckCustN,1.75,e2_routes.csv,"route=direct+ack,custody_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoDirectAckAck,1.28,e2_routes.csv,"route=direct+ack,e2e_ack_ms p50 (n=100)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoDirectAckAckN,1.72,e2_routes.csv,"route=direct+ack,e2e_ack_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRelayCust,0.94,e2_routes.csv,"route=relay,custody_ms p50 (n=100)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRelayCustN,1.29,e2_routes.csv,"route=relay,custody_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRelayAck,2.39,e2_routes.csv,"route=relay,e2e_ack_ms p50 (n=100)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRelayAckN,2.79,e2_routes.csv,"route=relay,e2e_ack_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRoomCust,22013,e2_routes.csv,"route=room,custody_ms p50 (n=20)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRoomCustN,22014,e2_routes.csv,"route=room,custody_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRoomAck,22123,e2_routes.csv,"route=room,e2e_ack_ms p50 (n=20)",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eTwoRoomAckN,22123,e2_routes.csv,"route=room,e2e_ack_ms p95",2d0993ac5378066907f8f665ea79473149068004900b04ff3da2de0ec87f1937
+\eThreeBackoffFive,507,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=5,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffFiveAtt,2,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=5,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffFifteen,5637,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=15,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffFifteenAtt,3,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=15,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffThirty,50587,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=30,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffThirtyAtt,4,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=30,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffSixty,20686,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=60,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBackoffSixtyAtt,4,e3_offline_tolerance.csv,"mode=backoff-only,outage_s=60,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredFive,106,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=5,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredFiveFirst,20,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=5,restart_to_first_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredFiveAtt,2,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=5,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredFifteen,107,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=15,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredFifteenFirst,20,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=15,restart_to_first_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredFifteenAtt,3,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=15,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredThirty,106,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=30,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredThirtyFirst,19,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=30,restart_to_first_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredThirtyAtt,4,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=30,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredSixty,106,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=60,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredSixtyFirst,19,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=60,restart_to_first_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeTriggeredSixtyAtt,4,e3_offline_tolerance.csv,"mode=link-triggered,outage_s=60,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBothRestart,603,e3_offline_tolerance.csv,"mode=both-restart,restart_to_all_delivered_ms",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeBothRestartAtt,2,e3_offline_tolerance.csv,"mode=both-restart,attempts_mean",0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eThreeMsgs,20,e3_offline_tolerance.csv,msgs per cell,0a64d9134597bcdbad36c203481f21677070087a5fa677eec5ce9301568e87dd
+\eFourOneTps,1423,e4_throughput.csv,"concurrency=1,msgs_per_s",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourOneP,0.67,e4_throughput.csv,"concurrency=1,lat_p50_ms",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourOneN,0.93,e4_throughput.csv,"concurrency=1,lat_p95_ms",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourOneHeap,12.7,e4_throughput.csv,"concurrency=1,heap_used_mb",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourMsgs,1000,e4_throughput.csv,msgs per run,546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourEightTps,1907,e4_throughput.csv,"concurrency=8,msgs_per_s",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourEightP,3.38,e4_throughput.csv,"concurrency=8,lat_p50_ms",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourEightN,4.63,e4_throughput.csv,"concurrency=8,lat_p95_ms",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourEightHeap,12.5,e4_throughput.csv,"concurrency=8,heap_used_mb",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourMsgs,1000,e4_throughput.csv,msgs per run,546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourThirtyTwoTps,2072,e4_throughput.csv,"concurrency=32,msgs_per_s",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourThirtyTwoP,12.37,e4_throughput.csv,"concurrency=32,lat_p50_ms",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourThirtyTwoN,15.71,e4_throughput.csv,"concurrency=32,lat_p95_ms",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourThirtyTwoHeap,18.1,e4_throughput.csv,"concurrency=32,heap_used_mb",546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFourMsgs,1000,e4_throughput.csv,msgs per run,546b7b8b5351ae4352d041bb9470bdaf2aa1beb0f63cc5afbeaf3da65fb36aa7
+\eFiveSwitchesStable,0,e5_routing_sim.csv,"scenario=stable-lan,sticky_factor=1.5,SWITCHES",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveSwitchesStable,0,e5_routing_sim.csv,"scenario=stable-lan,sticky_factor=1,SWITCHES",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveSwitchesWindowed,2,e5_routing_sim.csv,"scenario=windowed-remote,sticky_factor=1.5,SWITCHES",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveSwitchesWindowed,2,e5_routing_sim.csv,"scenario=windowed-remote,sticky_factor=1,SWITCHES",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveMicroResolveTen,0.66,e5_routing_sim.csv,"MICRO n=10,resolveDestination µs/op (20000 ops)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveMicroChooseTen,305.79,e5_routing_sim.csv,"MICRO n=10,chooseRoute µs/op (20000 ops)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveMicroResolveHundred,1.34,e5_routing_sim.csv,"MICRO n=100,resolveDestination µs/op (20000 ops)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveMicroChooseHundred,305.88,e5_routing_sim.csv,"MICRO n=100,chooseRoute µs/op (20000 ops)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveMicroResolveThousand,8.73,e5_routing_sim.csv,"MICRO n=1000,resolveDestination µs/op (20000 ops)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveMicroChooseThousand,305.2,e5_routing_sim.csv,"MICRO n=1000,chooseRoute µs/op (20000 ops)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveEtaStableMax,0,e5_routing_sim.csv,"scenario=stable-lan,max eta_ms over 24h → minutes",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveEtaStableDirectMin,2880,e5_routing_sim.csv,"scenario=stable-lan,minutes on direct (5-min samples × 5)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveEtaWindowedMax,1320,e5_routing_sim.csv,"scenario=windowed-remote,max eta_ms over 24h → minutes",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eFiveEtaWindowedDirectMin,240,e5_routing_sim.csv,"scenario=windowed-remote,minutes on direct (5-min samples × 5)",a67a9ab958d28ae9ef7cde092ff389170af961a6314922abcbb5cc40c8ee34cd
+\eSixHostHundred,23,e6_discovery.csv,"target=single-host,timeout_ms=100,rep=0,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=100,rep=1,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=100,rep=2,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostTwoHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=200,rep=0,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostTwoHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=200,rep=1,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostTwoHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=200,rep=2,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostFourHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=400,rep=0,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostFourHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=400,rep=1,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixHostFourHundred,1,e6_discovery.csv,"target=single-host,timeout_ms=400,rep=2,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixSubnetHundred,813,e6_discovery.csv,"target=/24(192.168.50),timeout_ms=100,rep=0,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixSubnetHundred,811,e6_discovery.csv,"target=/24(192.168.50),timeout_ms=100,rep=1,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixSubnetTwoHundred,1609,e6_discovery.csv,"target=/24(192.168.50),timeout_ms=200,rep=0,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixSubnetTwoHundred,1609,e6_discovery.csv,"target=/24(192.168.50),timeout_ms=200,rep=1,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixSubnetFourHundred,2893,e6_discovery.csv,"target=/24(192.168.50),timeout_ms=400,rep=0,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixSubnetFourHundred,3209,e6_discovery.csv,"target=/24(192.168.50),timeout_ms=400,rep=1,scan_ms",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixMcastOne,1009,e6_discovery.csv,"target=multicast-lo interval=1s,rep=0,scan_ms (time to first beacon)",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eSixMcastTen,10003,e6_discovery.csv,"target=multicast-lo interval=10s,rep=0,scan_ms (time to first beacon)",da76226ec2f50ed5eea483c05fe395b4af81252b62b9a6b27423185e84f84c37
+\eNineSign,29.1,e9_crypto_cost.csv,"op=ed25519 sign 2KB,us_per_op",7d8ac2675ff51e3a01cf1182cf198d9f5c3b21ea49c4bd15657e06f5a4a58d42
+\eNineVerify,79.7,e9_crypto_cost.csv,"op=ed25519 verify 2KB,us_per_op",7d8ac2675ff51e3a01cf1182cf198d9f5c3b21ea49c4bd15657e06f5a4a58d42
+\eNineX,26.2,e9_crypto_cost.csv,"op=x25519 shared,us_per_op",7d8ac2675ff51e3a01cf1182cf198d9f5c3b21ea49c4bd15657e06f5a4a58d42
+\eNineHandshakeP,1.21,e9_crypto_cost.csv,"op=full SL/1 handshake incl. TCP (loopback),p50_ms (n=50)",7d8ac2675ff51e3a01cf1182cf198d9f5c3b21ea49c4bd15657e06f5a4a58d42
+\eNineHandshakeN,1.78,e9_crypto_cost.csv,"op=full SL/1 handshake incl. TCP (loopback),p95_ms",7d8ac2675ff51e3a01cf1182cf198d9f5c3b21ea49c4bd15657e06f5a4a58d42
+\eNineHandshakeMean,1.35,e9_crypto_cost.csv,"op=full SL/1 handshake incl. TCP (loopback),mean_ms",7d8ac2675ff51e3a01cf1182cf198d9f5c3b21ea49c4bd15657e06f5a4a58d42
+\eSevenAMean,12.62,e7a_wan.csv,mean_ms,b93d84d88ee636764406d886d7210c65e4df62e9607ac2049044ebaa3682df1b
+\eSevenAP,11.42,e7a_wan.csv,p50_ms,b93d84d88ee636764406d886d7210c65e4df62e9607ac2049044ebaa3682df1b
+\eSevenAN,22,e7a_wan.csv,p95_ms,b93d84d88ee636764406d886d7210c65e4df62e9607ac2049044ebaa3682df1b
+\eSevenAMin,8.69,e7a_wan.csv,min_ms,b93d84d88ee636764406d886d7210c65e4df62e9607ac2049044ebaa3682df1b
+\eSevenAMax,31.99,e7a_wan.csv,max_ms,b93d84d88ee636764406d886d7210c65e4df62e9607ac2049044ebaa3682df1b
+\eSevenAMsgs,50,e7a_wan.csv,msgs,b93d84d88ee636764406d886d7210c65e4df62e9607ac2049044ebaa3682df1b
+\eSevenBOneStarling,0.8,e7b_wan.csv,"bytes=1048576,method=starling send --file,median a30_pull_ms → s (n=3)",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBOneStarlingMBs,1.25,e7b_wan.csv,"bytes=1048576,method=starling send --file,median a30_pull_MBps",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBOneStarlingSha,3/3,e7b_wan.csv,"bytes=1048576,method=starling send --file,sha_ok",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBOneScp,0.8,e7b_wan.csv,"bytes=1048576,method=scp,median wall_s (n=3)",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBOneScpMBs,1.25,e7b_wan.csv,"bytes=1048576,method=scp,median MB/s",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBOneRsync,0.6,e7b_wan.csv,"bytes=1048576,method=rsync,median wall_s (n=3)",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBOneRsyncMBs,1.68,e7b_wan.csv,"bytes=1048576,method=rsync,median MB/s",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenStarling,6.95,e7b_wan.csv,"bytes=10485760,method=starling send --file,median a30_pull_ms → s (n=3)",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenStarlingMBs,1.44,e7b_wan.csv,"bytes=10485760,method=starling send --file,median a30_pull_MBps",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenStarlingSha,3/3,e7b_wan.csv,"bytes=10485760,method=starling send --file,sha_ok",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenScp,4.39,e7b_wan.csv,"bytes=10485760,method=scp,median wall_s (n=3)",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenScpMBs,2.28,e7b_wan.csv,"bytes=10485760,method=scp,median MB/s",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenRsync,6.34,e7b_wan.csv,"bytes=10485760,method=rsync,median wall_s (n=3)",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenBTenRsyncMBs,1.58,e7b_wan.csv,"bytes=10485760,method=rsync,median MB/s",388bbf0c34e7f570edcf0d6a8d8dc207621b3b935a0936da455755ae31bbd60f
+\eSevenCNuomiRss,118.7,e7c_wan.csv,"host=nuomi (systemd starling@dsh, Node v24.24.0),rss_kb → MB",072e59f80382f8e1bbda1c3ab2b8e7104b47806f80a482cf4d067986343be41c
+\eSevenCAThirtyRss,116.4,e7c_wan.csv,"host=a30 (systemd --user starling.service),rss_kb → MB",072e59f80382f8e1bbda1c3ab2b8e7104b47806f80a482cf4d067986343be41c
+\eEightP,5,e8_dispatch_wan.csv,inbox_new_to_delivered_ms p50 (n=5),e398caa49719105770c3c1adb64c6b9949f1d1a35e173607ccfc812ac654ca1e
+\eEightMax,5,e8_dispatch_wan.csv,inbox_new_to_delivered_ms max,e398caa49719105770c3c1adb64c6b9949f1d1a35e173607ccfc812ac654ca1e
+\eEightN,5,e8_dispatch_wan.csv,rows,e398caa49719105770c3c1adb64c6b9949f1d1a35e173607ccfc812ac654ca1e

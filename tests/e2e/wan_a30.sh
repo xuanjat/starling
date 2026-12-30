@@ -2,13 +2,13 @@
 # 跨机端到端（真实公网/SSH 通道）：nuomi ⇄ a30，守护进程由 systemd 常驻
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-LL() { node "$ROOT/packages/daemon/bin/leolink.js" "$@"; }
-A30() { ssh -o BatchMode=yes -o ConnectTimeout=10 a30 "node --no-warnings leo-link/packages/daemon/bin/leolink.js $1"; }
-A30SYS() { ssh -o BatchMode=yes a30 "systemctl --user $1 leolink"; }
+LL() { node "$ROOT/packages/daemon/bin/starling.js" "$@"; }
+A30() { ssh -o BatchMode=yes -o ConnectTimeout=10 a30 "node --no-warnings starling/packages/daemon/bin/starling.js $1"; }
+A30SYS() { ssh -o BatchMode=yes a30 "systemctl --user $1 starling"; }
 fail() { echo "FAIL: $*"; exit 1; }
 echo "== 0) 双端守护进程状态"
-systemctl is-active leolink@dsh >/dev/null || fail "nuomi leolink@dsh 未运行"
-A30SYS is-active | grep -q active || fail "a30 leolink 未运行"
+systemctl is-active starling@dsh >/dev/null || fail "nuomi starling@dsh 未运行"
+A30SYS is-active | grep -q active || fail "a30 starling 未运行"
 LL status | grep -q '"machine": "a30"' || fail "nuomi 不认识 a30"
 echo "ok: 双端运行中"
 
@@ -39,7 +39,7 @@ LL queue --state custody | grep -q "离线任务" || fail "nuomi 的离线任务
 echo "ok: 离线 task 退避→恢复→custody"
 
 echo "== 3) 链路自愈（nuomi 重启守护进程后主动重连常驻对端）"
-sudo systemctl restart leolink@dsh; 
+sudo systemctl restart starling@dsh; 
 for i in $(seq 1 40); do LL status 2>/dev/null | grep -q '"link": true' && break; sleep 0.5; done
 LL status | grep -q '"link": true' || fail "nuomi 重启后未重连 a30"
 LL status | grep -q '"rttMs"' || fail "无 RTT"

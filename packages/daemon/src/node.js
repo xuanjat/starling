@@ -12,14 +12,15 @@ import { Discovery } from './discovery.js';
 import { RoomMirror } from './roommirror.js';
 import { PayloadManager } from './payload.js';
 
-/** leolinkd 核心：发射器（outbox loop）、接收器（listener + inbound）、决策器（routing/dispatch）。 */
-export class LeolinkNode extends EventEmitter {
+/** starlingd 核心：发射器（outbox loop）、接收器（listener + inbound）、决策器（routing/dispatch）。 */
+export class StarlingNode extends EventEmitter {
   constructor(cfg) {
     super(); this.cfg = cfg; this.log = makeLogger(cfg.logLevel);
     ensureHome(cfg);
     this.identity = loadOrCreateIdentity(cfg.home + '/keys');
     this.store = openStore(cfg.dbPath);
-    this.alloc = new MidAllocator(cfg.tz);
+this.alloc = new MidAllocator(cfg.tz);
+ { const seed = this.store.metaGet('mid.last'); if (typeof seed === 'number' && seed > this.alloc.last) this.alloc.last = seed; } // D-035：重启后 mid 逻辑钟从上次持久化位置续走，避免同秒重启产生重复 mid
     this.links = new LinkManager({ cfg, identity: this.identity, store: this.store, log: this.log });
     this.bindings = new Map(); this.pending = new Map(); this.rate = new Map(); this.adapters = new Map();
     this.started = false; this.timers = []; this.listening = null; this.custodyWaiters = new Map();
@@ -27,7 +28,7 @@ export class LeolinkNode extends EventEmitter {
     this.discovery = null;
     this.mirror = cfg.room?.mirrorDir ? new RoomMirror({ dir: cfg.room.mirrorDir, machine: cfg.machine, verifyPubkey: (m) => this.#allowPubkey(m), log: this.log }) : null;
     this.payload = new PayloadManager({ node: this, cfg, store: this.store, log: this.log });
-    this.links.on('up', (m, link) => { this.#attach(link); this.emit('link.up', m); this.#flushSoon(m); });
+    this.links.on('up', (m, link) => { this.#attach(link); this.emit('link.up', m); this.#expediteFor(m); this.#flushSoon(m); });
   }
   get machine() { return this.cfg.machine; }
   get role() { return this.cfg.role; }
@@ -88,7 +89,7 @@ export class LeolinkNode extends EventEmitter {
     if (!dest.machines.length) throw new Error('NO_DESTINATION:' + req.to);
     const results = [];
     for (const to of dest.machines) {
-      const env = signEnvelope(makeEnvelope({ from: this.cfg.machine, role: this.cfg.role, to, to_role: req.to_role || 'general', type, re: req.re, subject: req.subject, body: req.body, pointer: req.pointer, task: req.task, card: req.card, ttl_s: req.ttl_s }, this.alloc), this.identity);
+      const env = signEnvelope(makeEnvelope({ from: this.cfg.machine, role: this.cfg.role, to, to_role: req.to_role || 'general', type, re: req.re, subject: req.subject, body: req.body, pointer: req.pointer, task: req.task, card: req.card, ttl_s: req.ttl_s }, this.alloc), this.identity); this.store.metaSet('mid.last', this.alloc.last);
       const issues = validateEnvelope(env);
       if (issues.length) throw new Error('INVALID:' + issues.join(','));
       const now = Date.now();
@@ -153,7 +154,7 @@ export class LeolinkNode extends EventEmitter {
     for (const b of rows) {
       const env = b.envelope;
       this.store.bundleUpdate(b.id, { state: 'sending', route: route.kind, attempts: b.attempts + 1 });
-      const waiter = new Promise((res) => { const onDown = () => { clearTimeout(t); res({ accepted: false, error: 'LINK_DOWN' }); }; const t = setTimeout(() => { link.off('down', onDown); res(null); }, 8000); link.once('down', onDown); this.custodyWaiters.set(env.mid, { resolve: (v) => { clearTimeout(t); link.off('down', onDown); res(v); } }); });
+      const waiter = new Promise((res) => { const onDown = () => { clearTimeout(t); res({ accepted: false, error: 'LINK_DOWN', retryNow: Boolean(this.links.up(viaMachine) || this.links.up(machine)) }); }; const t = setTimeout(() => { link.off('down', onDown); res(null); }, 8000); link.once('down', onDown); this.custodyWaiters.set(env.mid, { resolve: (v) => { clearTimeout(t); link.off('down', onDown); res(v); } }); });
       try {
         link.send({ op: 'bundle', envelope: env, via: route.kind, final_to: machine });
         const c = await waiter;
@@ -164,7 +165,7 @@ export class LeolinkNode extends EventEmitter {
           this.store.bundleUpdate(b.id, { state: cur?.state === 'acked' || cur?.state === 'done' ? cur.state : alreadyThere || terminal ? 'done' : 'custody', custody_by: link.remoteMachine, next_try_ts: 0, last_error: null, meta: { ...b.meta, via: link.remoteMachine, route: route.kind } });
           this.log('info', 'custody', { mid: env.mid, by: link.remoteMachine, route: route.kind });
           this.emit('custody', env.mid, link.remoteMachine);
-        } else this.#retry(b, c?.error || 'NO_CUSTODY');
+        } else this.#retry(b, c?.error || 'NO_CUSTODY', Boolean(c?.retryNow));
       } catch (e) { this.custodyWaiters.delete(env.mid); this.#retry(b, e.message); link.close('send_error'); break; }
     }
   }
@@ -198,16 +199,29 @@ export class LeolinkNode extends EventEmitter {
       this.emit('lan.beacon', info);
     } else this.store.eventPut('lan.unknown', { machine: info.machine, address: info.address });
   }
-  #retry(b, err) {
+  #retry(b, err, retryNow = false) {
+    if (retryNow) { // 链路在对端重拨/替换时断开但同机已有新链路：立即重发，不计失败、不退避（D-033）
+      this.store.bundleUpdate(b.id, { state: 'queued', last_error: String(err).slice(0, 200), next_try_ts: Date.now() });
+      this.#flushSoon(b.to_machine); return;
+    }
     const delay = backoffDelay(b.attempts);
     let next = Date.now() + delay;
     const sched = this.store.peerGet(b.to_machine)?.schedule || [];
     const win = nextWindowMs(sched, Date.now());
     if (win && !withinWindow(sched, Date.now()) && win > next && win - next < 3600_000) next = win;
-    this.store.bundleUpdate(b.id, { state: 'queued', attempts: b.attempts + 1, last_error: String(err).slice(0, 200), next_try_ts: next });
+    const attempts = b.attempts + 1;
+    // 第 3 次失败后下一次尝试会改走房间镜像（#chooseRouteFor）：房间路径没有网络代价，不必再等 60 s 退避（D-031）
+    if (attempts >= 3 && this.mirror && !this.links.up(b.to_machine)) next = Date.now() + 1000;
+    this.store.bundleUpdate(b.id, { state: 'queued', attempts, last_error: String(err).slice(0, 200), next_try_ts: next });
     this.log('debug', 'retry', { mid: b.id, err: String(err), inS: Math.round((next - Date.now()) / 1000) });
   }
-  async #flushSoon(machine) { await sleep(50); this.#outboxTick().catch(() => {}); }
+  async #flushSoon(machine) { await sleep(10); this.#outboxTick().catch(() => {}); }
+  /** 链路重建（对端重拨/本端拨通）后，把该对端的退避等待作废、立即重发（L2 失链重捕：缓存上下文、预测性重连；D-034）。 */
+  #expediteFor(machine) {
+    const now = Date.now(); let n = 0;
+    for (const b of this.store.bundleList({ state: 'queued', to: machine, limit: 500 })) if (b.next_try_ts > now) { this.store.bundleUpdate(b.id, { next_try_ts: now }); n++; }
+    if (n) this.log('debug', 'outbox expedited', { machine, bundles: n });
+  }
   #expire() { const now = Date.now(); for (const b of this.store.bundleList({ state: 'queued', limit: 500 })) if (b.expires_ts < now) this.store.bundleUpdate(b.id, { state: 'expired', last_error: 'TTL' }); }
 
   /** 入站 bundle：验签→入库→custody→分发（或中继）。 */
@@ -246,6 +260,7 @@ export class LeolinkNode extends EventEmitter {
     if (cur && cur.state !== 'done' && cur.state !== 'expired') return false;
     const now = Date.now();
     this.store.bundlePut({ id: env.mid, envelope: env, state: 'queued', to: env.to, type: env.type, priority: priorityOf(env.type), created_ts: now, updated_ts: now, next_try_ts: now, expires_ts: now + Math.max(60, Math.min(env.ttl_s, 86400)) * 1000, meta: { via, relayed: true } });
+    setImmediate(() => this.#outboxTick().catch(() => {})); // 中继副本立即转发，不等 500 ms 轮询（D-030：每跳曾固定 +500 ms）
     return true;
   }
   #onCard(card, from) {
@@ -297,7 +312,7 @@ export class LeolinkNode extends EventEmitter {
     const row = this.store.inboxGet(id); if (!row) return false;
     this.store.inboxUpdate(id, { state: 'delivered', delivered_to: deliveredTo || row.delivered_to || 'session' });
     if (sendAck && !row.acked) { this.store.inboxUpdate(id, { acked: 1 }); const env = row.envelope; if (env.type !== 'ack' && env.type !== 'card') this.#sendAck(env); }
-    this.emit('delivered', id, deliveredTo); return true;
+ this.store.eventPut('inbox.delivered', { mid: id, to: deliveredTo || 'session' }); this.emit('delivered', id, deliveredTo); return true;
   }
   registerAdapter(adapter) { this.adapters.set(adapter.id, adapter); this.emit('adapter.up', adapter.id); }
   unregisterAdapter(adapter) { this.adapters.delete(adapter.id); for (const [k, arr] of this.bindings) { const n = arr.filter((b) => b.adapter !== adapter); if (n.length) this.bindings.set(k, n); else this.bindings.delete(k); } }

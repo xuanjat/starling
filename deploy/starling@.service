@@ -1,0 +1,23 @@
+[Unit]
+Description=starling daemon (%i) — 跨 harness agent 传输层（Murmuration 定向链路层）
+Documentation=file:///home/%i/starling/docs/SPEC-starling-v0.1.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=%i
+Group=%i
+WorkingDirectory=/home/%i
+Environment=HOME=/home/%i
+Environment=STARLING_HOME=/home/%i/.starling
+Environment=STARLING_BIN=/home/%i/starling/packages/daemon/bin/starling.js
+EnvironmentFile=-/home/%i/.starling/starling.env
+Environment=NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/env node ${STARLING_BIN} start
+Restart=always
+RestartSec=3
+# 可从外部救回（R-02）：systemctl restart/stop starling@<user>，不依赖 dsh-web
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,6 @@
 {
-  "name": "@leolink/dsh-plugin",
-  "description": "leo-link 的 DSH Host 平面插件：注册 link_* 工具，并把 leolinkd 入站信封投递到会话",
+  "name": "@starling/dsh-plugin",
+  "description": "starling 的 DSH Host 平面插件：注册 link_* 工具，并把 starlingd 入站信封投递到会话",
   "version": "0.1.0",
   "type": "module",
   "main": "index.js",
@@ -30,7 +30,7 @@
   "keywords": [
     "dsh",
     "dsh-plugin",
-    "leo-link",
+    "starling",
     "satellite",
     "delay-tolerant"
   ],

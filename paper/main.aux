@@ -1,0 +1,156 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{mcp2025}
+\citation{a2a2025,a2a150}
+\citation{acp2026}
+\citation{claudeteams,geminiremote}
+\citation{mcpstateless2026}
+\citation{claudexsession}
+\citation{burleigh2003dtn,cerf2005dtn,delportillo2019}
+\citation{starlink2024}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\citation{mcp2025}
+\citation{mcpstateless2026}
+\citation{a2a2025,a2a150}
+\citation{atp2026}
+\citation{slim2026}
+\citation{acp2026}
+\citation{claudeteams,geminiremote}
+\citation{agentmail}
+\citation{murmuration}
+\citation{rfc9171}
+\citation{rfc5326}
+\citation{cgr2010,araniti2012cgr}
+\citation{ion}
+\citation{murmuration}
+\citation{starlink2024}
+\citation{kuiper2023,telesat}
+\citation{dsoc}
+\citation{patmodel2025,repoint80s}
+\citation{snapshotroute,qlearningroute,plusgrid}
+\citation{tailscale}
+\citation{zerotier}
+\citation{headscale}
+\citation{syncthing}
+\citation{mqtt5}
+\citation{jetstream}
+\citation{libp2p}
+\citation{repoint80s}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Background and Related Work}{2}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{II}{2}{Background and Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Agent-to-agent protocols}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Delay-tolerant networking}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}LEO laser inter-satellite links}{2}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Overlay networks, relays and messaging}{2}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}From Laser Links to Agent Links}{2}{section.3}\protected@file@percent }
+\newlabel{sec:analogy}{{III}{2}{From Laser Links to Agent Links}{section.3}{}}
+\citation{rfc8032}
+\citation{noise}
+\citation{rfc7748}
+\citation{rfc5869}
+\citation{rfc8439}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Architecture. Adapters (harness plugin, MCP server, CLI) talk to the daemon over a Unix socket using JSON lines; the daemon owns the outbox, inbox, links and the decider. Peers are reached over direct TCP, SSH-forwarded TCP, a relay node, or a shared folder when no network path exists.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:arch}{{1}{3}{Architecture. Adapters (harness plugin, MCP server, CLI) talk to the daemon over a Unix socket using JSON lines; the daemon owns the outbox, inbox, links and the decider. Peers are reached over direct TCP, SSH-forwarded TCP, a relay node, or a shared folder when no network path exists}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}System Design}{3}{section.4}\protected@file@percent }
+\newlabel{sec:design}{{IV}{3}{System Design}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Architecture}{3}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}The SL/1{} envelope}{3}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Identities, links and frames}{3}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Custody and the outbox}{3}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}The decider}{3}{subsection.4.5}\protected@file@percent }
+\newlabel{sec:design:decider}{{\mbox  {IV-E}}{3}{The decider}{subsection.4.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Twelve principles transferred from LEO laser inter-satellite links to Starling{}.}}{4}{table.1}\protected@file@percent }
+\newlabel{tab:analogy}{{I}{4}{Twelve principles transferred from LEO laser inter-satellite links to \sys {}}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces The SL/1{} envelope. All fields except \texttt  {sig} are covered by the signature.}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:envelope}{{II}{4}{The \proto {} envelope. All fields except \texttt {sig} are covered by the signature}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Sequence of a request/reply exchange with custody and acknowledgement, and the offline branch: when the receiver is unreachable the bundle stays in the sender's outbox and is delivered when a link is re-established.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:seq}{{2}{4}{Sequence of a request/reply exchange with custody and acknowledgement, and the offline branch: when the receiver is unreachable the bundle stays in the sender's outbox and is delivered when a link is re-established}{figure.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces The decider. (a) Transmit side: validation, destination resolution, dialling, custody wait and the fallback to the shared folder after three unreachable attempts. (b) Receive side: whitelist, signature, nonce and time-stamp checks, relay decision, acknowledgement handling, inbox deduplication and the chain of dispatch decisions.}}{5}{figure.3}\protected@file@percent }
+\newlabel{fig:decision}{{3}{5}{The decider. (a) Transmit side: validation, destination resolution, dialling, custody wait and the fallback to the shared folder after three unreachable attempts. (b) Receive side: whitelist, signature, nonce and time-stamp checks, relay decision, acknowledgement handling, inbox deduplication and the chain of dispatch decisions}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Room fallback and LAN discovery}{5}{subsection.4.6}\protected@file@percent }
+\newlabel{sec:design:room}{{\mbox  {IV-F}}{5}{Room fallback and LAN discovery}{subsection.4.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-G}}Payload transfer}{5}{subsection.4.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-H}}Adapters}{5}{subsection.4.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Implementation}{6}{section.5}\protected@file@percent }
+\newlabel{sec:impl}{{V}{6}{Implementation}{section.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Evaluation}{6}{section.6}\protected@file@percent }
+\newlabel{sec:eval}{{VI}{6}{Evaluation}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Method}{6}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Latency and payload size (E1)}{6}{subsection.6.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces E1. (a) Send-to-custody latency of notes by body size (100 each; box $=$ p25--p75, red line $=$ median, whiskers $=$ 1.5~IQR, outliers hidden). (b) File transfer by chunked pull: end-to-end and pull-phase time (mean of 5). Source: \texttt  {e1\_latency\_payload.csv}.}}{6}{figure.4}\protected@file@percent }
+\newlabel{fig:latency}{{4}{6}{E1. (a) Send-to-custody latency of notes by body size (100 each; box $=$ p25--p75, red line $=$ median, whiskers $=$ 1.5~IQR, outliers hidden). (b) File transfer by chunked pull: end-to-end and pull-phase time (mean of 5). Source: \texttt {e1\_latency\_payload.csv}}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces E2. Time from send by route (512-byte note, loopback; bar $=$ median, whiskers $=$ p5--p95). Source: \texttt  {e2\_routes.csv}.}}{6}{figure.5}\protected@file@percent }
+\newlabel{fig:routes}{{5}{6}{E2. Time from send by route (512-byte note, loopback; bar $=$ median, whiskers $=$ p5--p95). Source: \texttt {e2\_routes.csv}}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Routes (E2)}{6}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Offline tolerance (E3)}{7}{subsection.6.4}\protected@file@percent }
+\newlabel{sec:eval:offline}{{\mbox  {VI-D}}{7}{Offline tolerance (E3)}{subsection.6.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-E}}Throughput (E4)}{7}{subsection.6.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-F}}Routing simulation (E5)}{7}{subsection.6.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-G}}Discovery (E6)}{7}{subsection.6.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces E9: cryptographic cost per operation on the loopback machine ($\mu $s unless stated).}}{7}{table.3}\protected@file@percent }
+\newlabel{tab:crypto}{{III}{7}{E9: cryptographic cost per operation on the loopback machine ($\mu $s unless stated)}{table.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-H}}Two-machine path (E7, E8)}{7}{subsection.6.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-I}}Cryptographic cost (E9)}{7}{subsection.6.9}\protected@file@percent }
+\newlabel{sec:eval:crypto}{{\mbox  {VI-I}}{7}{Cryptographic cost (E9)}{subsection.6.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Discussion and Limitations}{7}{section.7}\protected@file@percent }
+\newlabel{sec:discussion}{{VII}{7}{Discussion and Limitations}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Security model}{7}{subsection.7.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces E3. Twenty notes queued during a receiver outage of 5--60~s; time from receiver restart to first and to complete delivery (log scale). (a) Receiver restarts silently: delivery waits for the sender's back-off. (b) Receiver dials the sender on restart: the link triggers immediate retransmission. Source: \texttt  {e3\_offline\_tolerance.csv}.}}{8}{figure.6}\protected@file@percent }
+\newlabel{fig:offline}{{6}{8}{E3. Twenty notes queued during a receiver outage of 5--60~s; time from receiver restart to first and to complete delivery (log scale). (a) Receiver restarts silently: delivery waits for the sender's back-off. (b) Receiver dials the sender on restart: the link triggers immediate retransmission. Source: \texttt {e3\_offline\_tolerance.csv}}{figure.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces E5. Route chosen by the decider over a simulated day (sticky factor 1.5) for (a) a peer reachable on the LAN all day and (b) a peer reachable only in a contact window (yellow) and otherwise only through a relay. (c) Cost of the two decision functions. Source: \texttt  {e5\_routing\_sim.csv}.}}{8}{figure.7}\protected@file@percent }
+\newlabel{fig:routing}{{7}{8}{E5. Route chosen by the decider over a simulated day (sticky factor 1.5) for (a) a peer reachable on the LAN all day and (b) a peer reachable only in a contact window (yellow) and otherwise only through a relay. (c) Cost of the two decision functions. Source: \texttt {e5\_routing\_sim.csv}}{figure.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces E6. (a) Subnet scan wall time versus per-host timeout (one live host). (b) Time until the first multicast beacon is received on loopback. Source: \texttt  {e6\_discovery.csv}.}}{8}{figure.8}\protected@file@percent }
+\newlabel{fig:discovery}{{8}{8}{E6. (a) Subnet scan wall time versus per-host timeout (one live host). (b) Time until the first multicast beacon is received on loopback. Source: \texttt {e6\_discovery.csv}}{figure.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}What the analogy does not cover}{8}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Limitations}{8}{subsection.7.3}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{refs}
+\bibcite{mcp2025}{1}
+\bibcite{a2a2025}{2}
+\bibcite{a2a150}{3}
+\bibcite{acp2026}{4}
+\bibcite{claudeteams}{5}
+\bibcite{geminiremote}{6}
+\bibcite{mcpstateless2026}{7}
+\bibcite{claudexsession}{8}
+\bibcite{burleigh2003dtn}{9}
+\bibcite{cerf2005dtn}{10}
+\bibcite{delportillo2019}{11}
+\bibcite{starlink2024}{12}
+\bibcite{atp2026}{13}
+\bibcite{slim2026}{14}
+\bibcite{agentmail}{15}
+\bibcite{murmuration}{16}
+\bibcite{rfc9171}{17}
+\bibcite{rfc5326}{18}
+\bibcite{cgr2010}{19}
+\bibcite{araniti2012cgr}{20}
+\bibcite{ion}{21}
+\bibcite{kuiper2023}{22}
+\bibcite{telesat}{23}
+\bibcite{dsoc}{24}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces E7. (a) File transfer nuomi~$\rightarrow $~a30 over the SSH-forwarded path: Starling{} (receiver-side pull phase until the SHA-256 check passes), scp and rsync (wall time), mean of three. (b) Note-to-custody latency, 50 notes. Source: \texttt  {e7a\_wan.csv}, \texttt  {e7b\_wan.csv}.}}{9}{figure.9}\protected@file@percent }
+\newlabel{fig:wan}{{9}{9}{E7. (a) File transfer nuomi~$\rightarrow $~a30 over the SSH-forwarded path: \sys {} (receiver-side pull phase until the SHA-256 check passes), scp and rsync (wall time), mean of three. (b) Note-to-custody latency, 50 notes. Source: \texttt {e7a\_wan.csv}, \texttt {e7b\_wan.csv}}{figure.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VIII}Conclusion}{9}{section.8}\protected@file@percent }
+\newlabel{sec:conclusion}{{VIII}{9}{Conclusion}{section.8}{}}
+\@writefile{toc}{\contentsline {section}{References}{9}{section*.2}\protected@file@percent }
+\bibcite{patmodel2025}{25}
+\bibcite{repoint80s}{26}
+\bibcite{snapshotroute}{27}
+\bibcite{qlearningroute}{28}
+\bibcite{plusgrid}{29}
+\bibcite{tailscale}{30}
+\bibcite{zerotier}{31}
+\bibcite{headscale}{32}
+\bibcite{syncthing}{33}
+\bibcite{mqtt5}{34}
+\bibcite{jetstream}{35}
+\bibcite{libp2p}{36}
+\bibcite{rfc8032}{37}
+\bibcite{noise}{38}
+\bibcite{rfc7748}{39}
+\bibcite{rfc5869}{40}
+\bibcite{rfc8439}{41}
+\gdef \@abspage@last{10}

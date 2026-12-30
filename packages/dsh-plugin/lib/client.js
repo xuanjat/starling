@@ -1,5 +1,5 @@
 /**
- * leo-link 守护进程（leolinkd）JSON 行协议客户端。
+ * starling 守护进程（starlingd）JSON 行协议客户端。
  *
  * 协议：每行一个 JSON 对象。请求 {id,method,params}，响应 {id,ok:true,result} 或 {id,ok:false,error,code}；
  * 服务端推送 {event:'inbound'|'link.up'|'link.down'|'ack'|'custody'|'delivered'|'card',...}。
@@ -14,10 +14,10 @@ import { EventEmitter } from 'node:events';
 import { StringDecoder } from 'node:string_decoder';
 import { randomUUID } from 'node:crypto';
 
-export class LeolinkError extends Error {
+export class StarlingError extends Error {
   constructor(code, message, extra) {
     super(message || code);
-    this.name = 'LeolinkError';
+    this.name = 'StarlingError';
     this.code = code;
     if (extra) Object.assign(this, extra);
   }
@@ -28,11 +28,11 @@ export const METHODS = [
   'unbind', 'peers', 'card.publish', 'link.open', 'link.close', 'queue.list', 'events.tail', 'ping', 'payload.list', 'payload.pull',
 ];
 
-/** 守护进程默认 socket 路径：$LEOLINK_SOCKET ＞ 配置 ＞ $XDG_RUNTIME_DIR/leolink/<machine>.sock（Windows 为 tcp://127.0.0.1:4819）。 */
+/** 守护进程默认 socket 路径：$STARLING_SOCKET ＞ 配置 ＞ $XDG_RUNTIME_DIR/starling/<machine>.sock（Windows 为 tcp://127.0.0.1:4819）。 */
 export function defaultSocketPath(machine = os.hostname()) {
-  if (process.env.LEOLINK_SOCKET) return process.env.LEOLINK_SOCKET;
+  if (process.env.STARLING_SOCKET) return process.env.STARLING_SOCKET;
   if (process.platform === 'win32') return 'tcp://127.0.0.1:4819';
-  return join(process.env.XDG_RUNTIME_DIR || os.tmpdir(), 'leolink', machine + '.sock');
+  return join(process.env.XDG_RUNTIME_DIR || os.tmpdir(), 'starling', machine + '.sock');
 }
 
 /** 把 socketPath 解析为 net.connect 参数；支持 unix 路径与 tcp://host:port。 */
@@ -72,7 +72,7 @@ export class LineSplitter {
   }
 }
 
-export class LeolinkClient extends EventEmitter {
+export class StarlingClient extends EventEmitter {
   #afterConnectChain = Promise.resolve();
 
   constructor(opts = {}) {
@@ -112,7 +112,7 @@ export class LeolinkClient extends EventEmitter {
     this.state = 'closed';
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
-    const err = new LeolinkError('CLOSED', 'leolink client closed');
+    const err = new StarlingError('CLOSED', 'starling client closed');
     for (const [id, p] of this.pending) { clearTimeout(p.timer); p.reject(err); }
     this.pending.clear();
     const sock = this.socket;
@@ -145,15 +145,15 @@ export class LeolinkClient extends EventEmitter {
       this.reconnectAttempts = 0;
       this.stats.connects++;
       this.emit('connected', { socketPath: this.socketPath });
-      this.#afterConnectChain = this.#afterConnectChain.then(() => this.#replayRegistration()).catch((e) => this.log('warn', 'leolink 重放注册失败：', e.message));
+      this.#afterConnectChain = this.#afterConnectChain.then(() => this.#replayRegistration()).catch((e) => this.log('warn', 'starling 重放注册失败：', e.message));
     });
     sock.on('data', (chunk) => {
       if (this.socket !== sock) return;
       buffered += chunk.length;
-      if (buffered > this.maxLineBytes) { this.stats.protocolErrors++; this.log('error', 'leolink 单行超过上限，断开重连'); sock.destroy(); return; }
+      if (buffered > this.maxLineBytes) { this.stats.protocolErrors++; this.log('error', 'starling 单行超过上限，断开重连'); sock.destroy(); return; }
       splitter.write(chunk);
     });
-    sock.on('error', (e) => { if (this.socket === sock) this.log('warn', 'leolink socket 错误：', e.message); });
+    sock.on('error', (e) => { if (this.socket === sock) this.log('warn', 'starling socket 错误：', e.message); });
     this.emit('connecting', { socketPath: this.socketPath, attempt: this.reconnectAttempts });
     sock.on('close', () => {
       if (this.socket !== sock) return;
@@ -171,7 +171,7 @@ export class LeolinkClient extends EventEmitter {
     const wasConnected = this.state === 'connected';
     this.state = 'connecting';
     this.stats.disconnects++;
-    const err = new LeolinkError('DISCONNECTED', 'leolink daemon disconnected');
+    const err = new StarlingError('DISCONNECTED', 'starling daemon disconnected');
     for (const [id, p] of this.pending) { clearTimeout(p.timer); p.reject(err); }
     this.pending.clear();
     if (wasConnected) this.emit('disconnected', { socketPath: this.socketPath });
@@ -214,7 +214,7 @@ export class LeolinkClient extends EventEmitter {
       this.pending.delete(obj.id);
       clearTimeout(p.timer);
       if (obj.ok) p.resolve(obj.result);
-      else p.reject(new LeolinkError(obj.code || 'DAEMON_ERROR', obj.error || 'daemon error', { method: p.method }));
+      else p.reject(new StarlingError(obj.code || 'DAEMON_ERROR', obj.error || 'daemon error', { method: p.method }));
       return;
     }
     this.emit('unmatched', obj);
@@ -223,11 +223,11 @@ export class LeolinkClient extends EventEmitter {
   /** 等待连接建立（或超时），供 request 在断线期间排队。 */
   #waitConnected(timeoutMs) {
     if (this.state === 'connected') return Promise.resolve();
-    if (this.state === 'closed') return Promise.reject(new LeolinkError('CLOSED', 'leolink client closed'));
+    if (this.state === 'closed') return Promise.reject(new StarlingError('CLOSED', 'starling client closed'));
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { cleanup(); reject(new LeolinkError('NOT_CONNECTED', 'leolink daemon 未连接：' + this.socketPath)); }, timeoutMs);
+      const timer = setTimeout(() => { cleanup(); reject(new StarlingError('NOT_CONNECTED', 'starling daemon 未连接：' + this.socketPath)); }, timeoutMs);
       const onOk = () => { cleanup(); resolve(); };
-      const onFail = () => { cleanup(); reject(new LeolinkError('CLOSED', 'leolink client closed')); };
+      const onFail = () => { cleanup(); reject(new StarlingError('CLOSED', 'starling client closed')); };
       const cleanup = () => { clearTimeout(timer); this.off('connected', onOk); this.off('close', onFail); };
       this.once('connected', onOk);
       this.once('close', onFail);
@@ -235,28 +235,28 @@ export class LeolinkClient extends EventEmitter {
   }
 
   /**
-   * 发起一次 API 调用，成功返回 result，失败抛 LeolinkError（code 取自守护进程，如 NO_DESTINATION:x）。
+   * 发起一次 API 调用，成功返回 result，失败抛 StarlingError（code 取自守护进程，如 NO_DESTINATION:x）。
    * @param {string} method 方法名，见 METHODS
    * @param {object} params 参数
    * @param {{timeoutMs?:number, signal?:AbortSignal}} opts timeoutMs 缺省 requestTimeoutMs；signal 中止时以 ABORTED 拒绝
    */
   async request(method, params = {}, opts = {}) {
-    if (typeof method !== 'string' || !method) throw new LeolinkError('BAD_METHOD', 'method 必填');
+    if (typeof method !== 'string' || !method) throw new StarlingError('BAD_METHOD', 'method 必填');
     const signal = opts.signal;
-    if (signal?.aborted) throw new LeolinkError('ABORTED', '请求已中止');
+    if (signal?.aborted) throw new StarlingError('ABORTED', '请求已中止');
     await this.#waitConnected(opts.connectTimeoutMs ?? this.connectTimeoutMs);
-    if (signal?.aborted) throw new LeolinkError('ABORTED', '请求已中止');
-    if (this.state === 'closed') throw new LeolinkError('CLOSED', 'leolink client closed');
-    if (!this.socket || this.state !== 'connected') throw new LeolinkError('NOT_CONNECTED', 'leolink daemon 未连接：' + this.socketPath);
+    if (signal?.aborted) throw new StarlingError('ABORTED', '请求已中止');
+    if (this.state === 'closed') throw new StarlingError('CLOSED', 'starling client closed');
+    if (!this.socket || this.state !== 'connected') throw new StarlingError('NOT_CONNECTED', 'starling daemon 未连接：' + this.socketPath);
     const id = randomUUID();
     const timeoutMs = opts.timeoutMs ?? this.requestTimeoutMs;
     this.stats.requests++;
     return new Promise((resolve, reject) => {
-      const onAbort = () => { this.pending.delete(id); clearTimeout(timer); reject(new LeolinkError('ABORTED', '请求已中止', { method })); };
+      const onAbort = () => { this.pending.delete(id); clearTimeout(timer); reject(new StarlingError('ABORTED', '请求已中止', { method })); };
       const timer = setTimeout(() => {
         this.pending.delete(id);
         signal?.removeEventListener('abort', onAbort);
-        reject(new LeolinkError('TIMEOUT', method + ' 超过 ' + timeoutMs + 'ms 未响应', { method }));
+        reject(new StarlingError('TIMEOUT', method + ' 超过 ' + timeoutMs + 'ms 未响应', { method }));
       }, timeoutMs);
       this.pending.set(id, { resolve: (v) => { signal?.removeEventListener('abort', onAbort); resolve(v); }, reject: (e) => { signal?.removeEventListener('abort', onAbort); reject(e); }, timer, method });
       signal?.addEventListener('abort', onAbort, { once: true });
@@ -318,4 +318,4 @@ export class LeolinkClient extends EventEmitter {
 
 function intOr(v, d) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n) : d; }
 
-export default LeolinkClient;
+export default StarlingClient;

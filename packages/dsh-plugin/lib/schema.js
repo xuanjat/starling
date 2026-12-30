@@ -42,7 +42,7 @@ const str = (description, extra) => ({ type: 'string', description, ...(extra ||
 const int = (description, extra) => ({ type: 'integer', description, ...(extra || {}) });
 const bool = (description, extra) => ({ type: 'boolean', description, ...(extra || {}) });
 
-/** 信封公共参数（link_send／link_request／link_task 共用）。 */
+/** 信封公共参数（starling_send／starling_request／starling_task 共用）。 */
 export const ENVELOPE_PARAMS = {
   to: str('目标机器名；也可写 role:<角色> 或 cap:<能力>（与 to_role 至少给一个，缺省按 to_role 解析）'),
   to_role: str('目标角色，默认 general'),
@@ -52,7 +52,7 @@ export const ENVELOPE_PARAMS = {
   file: str('本机文件绝对路径：给了 file 就由守护进程复制进出站载荷区并生成 data 指针，对端经链路自动拉取文件本体（与 pointer 二选一；type 自动为 data）'),
   pointer: {
     type: 'object',
-    description: '大数据指针（三字段都必填）：正文之外的数据位置线索；对端收到 data 指针后会经 LL/1 链路自动拉取文件本体（只允许拉取发送方出站载荷区内的文件）',
+    description: '大数据指针（三字段都必填）：正文之外的数据位置线索；对端收到 data 指针后会经 SL/1 链路自动拉取文件本体（只允许拉取发送方出站载荷区内的文件）',
     properties: { path: str('文件路径或 URI'), sha256: str('内容 sha256'), bytes: int('字节数') },
     required: ['path', 'sha256', 'bytes'],
   },

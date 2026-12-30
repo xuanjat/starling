@@ -1,6 +1,6 @@
-# leo-link 公网通道评估（2026-12-29）
+# starling 公网通道评估（2026-12-29）
 
-守护进程只认一种传输：带 LL/1 握手的 TCP（默认 127.0.0.1:4820）。因此"公网"问题等价于"怎样把一条 TCP 送到对端 4820"，按既有资产分三档：
+守护进程只认一种传输：带 SL/1 握手的 TCP（默认 127.0.0.1:4820）。因此"公网"问题等价于"怎样把一条 TCP 送到对端 4820"，按既有资产分三档：
 
 | 档 | 方式 | 现状 | 适用 |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 ## 离校场景演练脚本
 ```bash
 # nuomi 在校外：把 a30 地址换成公网入口即可（peers.json 里 addresses 追加 "ssh://a30-oray"）
-leolink peers            # 看 source=card 的地址是否已同步
-leolink link --open --to a30
-leolink send --to a30 --type note --subject 校外连通性 --body 测试 --wait 60
+starling peers            # 看 source=card 的地址是否已同步
+starling link --open --to a30
+starling send --to a30 --type note --subject 校外连通性 --body 测试 --wait 60
 ```

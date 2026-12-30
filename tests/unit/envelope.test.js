@@ -31,6 +31,11 @@ test('T1 mid allocator is monotonic with fixed-width stamp tail', () => {
   assert.equal(m2.mid, 'nuomi-lead-20261229T120001');
   assert.equal(m3.mid, 'nuomi-lead-20261229T120002');
   assert.match(m1.ts, /^2026-12-29T12:00:00\+08:00$/);
+  // D-029：mid 尾部是单调逻辑钟，ts 头行始终是真实墙钟——同秒第二条的 ts 不前推
+  assert.match(m2.ts, /^2026-12-29T12:00:00\+08:00$/); assert.equal(m2.tsMs, t0); assert.equal(m3.tsMs, t0 + 1500);
+  // 持续高速发送时逻辑钟会领先墙钟（唯一性要求），但 ts 始终跟随真实时间
+  let last = a; for (let i = 0; i < 500; i++) last = a.next('nuomi', 'lead', t0 + 3000 + i);
+  assert.equal(last.tsMs, t0 + 3499); assert.ok(last.mid.endsWith('20261229T120822'), last.mid); // 逻辑钟领先 ≈499 s，ts 不受影响
 });
 test('T1 validation limits', () => {
   assert.ok(validateEnvelope(signed({ body: 'x'.repeat(LIMITS.bodyBytes + 1) })).includes('BODY_TOO_LARGE'));

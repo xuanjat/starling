@@ -11,7 +11,7 @@ export const DELIVER_MODES = ['followup', 'steer', 'inject'];
  */
 export function normalizeConfig(input = {}) {
   if (input == null) input = {};
-  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('leo-link 插件配置必须为对象');
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('starling 插件配置必须为对象');
   const c = { ...input };
   const caps = uniq(c.caps || DEFAULT_CAPS);
   c.machine = str(c.machine) || os.hostname();
@@ -34,10 +34,10 @@ export function normalizeConfig(input = {}) {
     fallbackOnDeliverFailure: c.createSession?.fallbackOnDeliverFailure !== false,
   };
   const mode = str(c.deliver?.mode) || 'followup';
-  if (!DELIVER_MODES.includes(mode)) throw new Error('leo-link 配置 deliver.mode 只能为 ' + DELIVER_MODES.join('／'));
+  if (!DELIVER_MODES.includes(mode)) throw new Error('starling 配置 deliver.mode 只能为 ' + DELIVER_MODES.join('／'));
   c.deliver = { mode, maxBodyChars: positiveInt(c.deliver?.maxBodyChars, 4000) };
   const hooks = c.hooks && typeof c.hooks === 'object' ? c.hooks : {};
-  for (const k of Object.keys(hooks)) if (typeof hooks[k] !== 'function') throw new Error('leo-link 配置 hooks.' + k + ' 必须为函数');
+  for (const k of Object.keys(hooks)) if (typeof hooks[k] !== 'function') throw new Error('starling 配置 hooks.' + k + ' 必须为函数');
   c.hooks = hooks;
   return c;
 }

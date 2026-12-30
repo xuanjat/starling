@@ -1,10 +1,10 @@
-# leo-link 总报告：学习 LO 卫星激光链路的跨设备、跨 harness agent 传输层（v0.1，2026-12-29）
+# starling 总报告：学习 LO 卫星激光链路的跨设备、跨 harness agent 传输层（v0.1，2026-12-29）
 
-> 位置：/home/dsh/workspace/ds-localLLM/leo-link/（git 仓，main）。研究稿在 research/，规格在 docs/SPEC-leolink-v0.1.md，过程记录在 docs/PROGRESS.md、docs/DECISIONS.md、docs/MEASUREMENTS.md。
+> 位置：/home/dsh/workspace/ds-localLLM/starling/（git 仓，main）。研究稿在 research/，规格在 docs/SPEC-starling-v0.1.md，过程记录在 docs/PROGRESS.md、docs/DECISIONS.md、docs/MEASUREMENTS.md。
 
 ## 1. 结论
 
-- 已交付可运行的传输层 leo-link（LL/1）：守护进程 leolinkd（零依赖 Node）＋DSH Host 插件（已在真实 DSH 0.3.0-rc.4 安装并实机验证）＋MCP 适配器（任意 MCP 客户端可接）＋CLI。
+- 已交付可运行的传输层 starling（SL/1）：守护进程 starlingd（零依赖 Node）＋DSH Host 插件（已在真实 DSH 0.3.0-rc.4 安装并实机验证）＋MCP 适配器（任意 MCP 客户端可接）＋CLI。
 - 在 nuomi⇄a30 两机上跨网段跑通：定向发送、等待回执、离线排队与补送、链路自愈、跨机 task 自动建会话并回执；全部自动化，会话无关（守护进程独立于 dsh-web 与任何会话）。
 - 测试 80 个全绿（核心 13、集成 12、插件 37、MCP 18），另有两份 e2e 脚本（CLI、跨机）通过。
 - 复用而非重造：消息头与指针格式沿用 Murmuration 房间协议 v1.4；房间镜像兜底沿用交付协议 v1.0「文件即消息」；传输沿用既有 SSH 通道；DSH 侧沿用官方 bundle 的 Host 平台 insert 机制。
@@ -13,19 +13,19 @@
 
 | 组件 | 路径 | 说明 |
 |---|---|---|
-| 核心库 @leolink/core | packages/core/src/{util,identity,envelope,linkcrypto,store,router}.js | 信封与签名、Ed25519 身份、LL/1 握手与 ChaCha20-Poly1305、sqlite 收发件箱、可达性感知路由 |
-| 守护进程 @leolink/daemon | packages/daemon/src/{node,link,linkmanager,api,discovery,roommirror,config}.js，bin/leolink.js | 发射器（#drain/#retry）、接收器（#onBundle/#dispatch）、决策器（resolveDestination/chooseRoute/nextWindow/退避对齐窗口）；unix socket JSON 行 API；中继；LAN 多播信标＋握手扫描；房间镜像 |
-| DSH Host 插件 @leolink/dsh-plugin | packages/dsh-plugin/（index.js、lib/、test/、NOTES-API.md） | 全工作区全会话可见的六工具：link_send／link_request／link_status／link_inbox／link_bind／link_task；适配器 caps=[sessions.deliver, sessions.create] |
-| MCP 适配器 @leolink/mcp | packages/mcp/ | 官方 SDK，stdio，工具 leolink_send／request／status／inbox／task；已对真实守护进程 e2e |
-| 部署 | deploy/leolink@.service、deploy/leolink-user.service、deploy/README.md | nuomi 系统单元 leolink@dsh；a30 用户单元 leolink.service |
+| 核心库 @starling/core | packages/core/src/{util,identity,envelope,linkcrypto,store,router}.js | 信封与签名、Ed25519 身份、SL/1 握手与 ChaCha20-Poly1305、sqlite 收发件箱、可达性感知路由 |
+| 守护进程 @starling/daemon | packages/daemon/src/{node,link,linkmanager,api,discovery,roommirror,config}.js，bin/starling.js | 发射器（#drain/#retry）、接收器（#onBundle/#dispatch）、决策器（resolveDestination/chooseRoute/nextWindow/退避对齐窗口）；unix socket JSON 行 API；中继；LAN 多播信标＋握手扫描；房间镜像 |
+| DSH Host 插件 @starling/dsh-plugin | packages/dsh-plugin/（index.js、lib/、test/、NOTES-API.md） | 全工作区全会话可见的六工具：starling_send／starling_request／starling_status／starling_inbox／starling_bind／starling_task；适配器 caps=[sessions.deliver, sessions.create] |
+| MCP 适配器 @starling/mcp | packages/mcp/ | 官方 SDK，stdio，工具 starling_send／request／status／inbox／task；已对真实守护进程 e2e |
+| 部署 | deploy/starling@.service、deploy/starling-user.service、deploy/README.md | nuomi 系统单元 starling@dsh；a30 用户单元 starling.service |
 | 研究 | research/R0…R4 | R0 总报告与研究价值分析（37 篇参考文献）；R1 协议；R2 LEO 激光链路；R3 LAN/WAN 传输；R4 DSH 插件机制 |
-| 规格 | docs/SPEC-leolink-v0.1.md、docs/ENGINEERING-PLAN.md、docs/PUBLIC-NETWORK.md | 接口、状态机、测试矩阵 T1–T12、里程碑、公网通道评估 |
+| 规格 | docs/SPEC-starling-v0.1.md、docs/ENGINEERING-PLAN.md、docs/PUBLIC-NETWORK.md | 接口、状态机、测试矩阵 T1–T12、里程碑、公网通道评估 |
 
 ## 3. 架构与 LEO 映射（摘要）
 
-四层：①会话层适配器（DSH 插件／MCP／CLI）→②本地 API（unix socket）→③leolinkd（持有发件箱、收件箱、对端卡、链路）→④传输（direct tcp／ssh 转发／relay 中继／room 镜像）。
+四层：①会话层适配器（DSH 插件／MCP／CLI）→②本地 API（unix socket）→③starlingd（持有发件箱、收件箱、对端卡、链路）→④传输（direct tcp／ssh 转发／relay 中继／room 镜像）。
 
-| LEO 激光链路原理 | leo-link 落地 |
+| LEO 激光链路原理 | starling 落地 |
 |---|---|
 | 高方向性、捕获开销大 → 长连接保持 | 拨号后 keepalive 15s，空闲 600s 才拆，常驻对端 2s 起指数重连 |
 | 接触计划预分发 | 节点卡 schedule（值守时隙），nextWindow 预热 60s 建链，退避对齐窗口 |
@@ -45,19 +45,19 @@
 | 插件 37 | 客户端重连、六工具、投递模板、配置、装配 | 全过 |
 | MCP 18 | 客户端 C1–C8、服务器 M1–M10 | 全过，5.8s |
 | e2e | tests/e2e/cli_e2e.sh；tests/e2e/wan_a30.sh（在线往返、a30 宕机补送、nuomi 重启自愈）；tests/e2e/mcp_real.mjs | 全过 |
-| 真实 DSH 实机 | 安装加载、六工具对既有会话可见、link_bind、link_send→a30 custody、a30 reply→本会话 followup、a30 task→自动建会话→新会话 agent 回执到 a30（≈31s）、link_request 等 ack（≈4s） | 全过 |
+| 真实 DSH 实机 | 安装加载、六工具对既有会话可见、starling_bind、starling_send→a30 custody、a30 reply→本会话 followup、a30 task→自动建会话→新会话 agent 回执到 a30（≈31s）、starling_request 等 ack（≈4s） | 全过 |
 
 ## 5. 三分钟上手
 
 守护进程（每机一次）：
 ```bash
-leolink init && leolink start            # 或 systemctl --user enable --now leolink
-# ~/.leolink/peers.json 填对端公钥（leolink status 可看本机 pubkey）与地址 ["ssh://a30"]
-leolink send --to a30 --type ask --subject 标题 --body 正文 --wait 60
-leolink inbox --ack --id <mid>
+starling init && starling start            # 或 systemctl --user enable --now starling
+# ~/.starling/peers.json 填对端公钥（starling status 可看本机 pubkey）与地址 ["ssh://a30"]
+starling send --to a30 --type ask --subject 标题 --body 正文 --wait 60
+starling inbox --ack --id <mid>
 ```
 DSH：plugin_manager install_bundle 指向 packages/dsh-plugin 目录即生效，所有会话直接有 link_* 六工具。
-其他 harness（Claude Code／Codex／Gemini CLI 等 MCP 客户端）：把 `leolink-mcp` 注册为 stdio MCP server 即得同能力。
+其他 harness（Claude Code／Codex／Gemini CLI 等 MCP 客户端）：把 `starling-mcp` 注册为 stdio MCP server 即得同能力。
 
 ## 6. 安全与边界
 
@@ -71,7 +71,7 @@ DSH：plugin_manager install_bundle 指向 packages/dsh-plugin 目录即生效�
 1. 真实双机 LAN（同网段）实测多播与直连——需第二台同网段主机（a30 在 172.25.8.0/24，与 nuomi 不同段）。
 2. 房间兜底接 OpenViking 房间（需一个 viking:// 文件读写适配器，当前只支持本地同步夹）。
 3. 公网：tlf 拍板是否开 Cloudflare 命名隧道 TCP（需账号＋域名）；或等 a30-oray DNS 恢复后用 ssh://a30-oray。
-4. 把 leo-link 推到 GitHub（与 Murmuration 同仓 tools/ 还是独立仓）、是否替换 tools/plugin 旧版 murmuration-tools——待拍板。
+4. 把 starling 推到 GitHub（与 Murmuration 同仓 tools/ 还是独立仓）、是否替换 tools/plugin 旧版 murmuration-tools——待拍板。
 5. 其他机器（汤圆 Windows／云吞／米线）安装：需各机 Node≥22.13 与插件目录；Windows 握手传输层未测。
 
 ## 8. 调研结论索引
@@ -83,7 +83,7 @@ DSH：plugin_manager install_bundle 指向 packages/dsh-plugin 目录即生效�
 
 ## 9. 2026-12-30 增补
 
-- 用户三项拍板已落：①GitHub 独立仓（名 leo-link，等 tlf 建空仓 xuanjat/leo-link 并把 nuomi 的 ~/.ssh/id_ed25519_github_ack.pub 加为 write deploy key）；②先局域网——nuomi 已 listen 0.0.0.0:4820、ufw 放行 4820/tcp 与 4821/udp、扫描 192.168.50／192.168.0 两网段；域名到位后再加公网（PUBLIC-NETWORK.md 方案 B／C）；③汤圆稍后开机并网——指南 docs/ONBOARDING-tangyuan.md（9 步：身份→防火墙→白名单→守护进程→计划任务→装插件→首测→排障）。
+- 用户三项拍板已落：①GitHub 独立仓（名 starling，等 tlf 建空仓 xuanjat/starling 并把 nuomi 的 ~/.ssh/id_ed25519_github_ack.pub 加为 write deploy key）；②先局域网——nuomi 已 listen 0.0.0.0:4820、ufw 放行 4820/tcp 与 4821/udp、扫描 192.168.50／192.168.0 两网段；域名到位后再加公网（PUBLIC-NETWORK.md 方案 B／C）；③汤圆稍后开机并网——指南 docs/ONBOARDING-tangyuan.md（9 步：身份→防火墙→白名单→守护进程→计划任务→装插件→首测→排障）。
 - 实机两处根因修复：D-021（只读 CLI 子命令不得拨号，keepalive 只在 start() 创建）、D-022（custody 超时只改路中继／房间代持副本）。
 - 回归：核心 13＋集成 14＋插件 38＋MCP 18＝83 全绿；cli_e2e PASS；双机守护进程已同步重启并复验 ack 回流（03:21:06Z）。
 - 调研索引不变（R0 总报告＋R1–R4）。

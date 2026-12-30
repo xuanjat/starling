@@ -1,7 +1,7 @@
 import { generateKeyPairSync, diffieHellman, createCipheriv, createDecipheriv, hkdfSync, createPublicKey } from 'node:crypto';
 import { canonical, sha256Buf, randomHex } from './util.js';
 
-export const PROTO = 'LL/1';
+export const PROTO = 'SL/1';
 export const HANDSHAKE_WINDOW_MS = 300_000;
 
 export function makeEphemeral() { return generateKeyPairSync('x25519'); }
@@ -32,7 +32,7 @@ export const helloSignPayload = (hello) => { const { sig, ...rest } = hello; ret
 export function deriveKeys(initiatorHello, responderHello, shared) {
   const transcript = canonical({ i: pick(initiatorHello), r: pick(responderHello) });
   const salt = sha256Buf(transcript);
-  const okm = Buffer.from(hkdfSync('sha256', shared, salt, 'leo-link LL/1', 64));
+  const okm = Buffer.from(hkdfSync('sha256', shared, salt, 'starling SL/1', 64));
   return { c2s: okm.subarray(0, 32), s2c: okm.subarray(32, 64), transcriptHash: salt.toString('hex') };
 }
 function pick(h) { const { sig, ...rest } = h; return rest; }

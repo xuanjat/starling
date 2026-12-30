@@ -1,10 +1,10 @@
 {
-  "name": "@leolink/daemon",
+  "name": "@starling/daemon",
   "version": "0.1.0",
-  "description": "leolinkd: leo-link node daemon (transmitter / receiver / decision) with unix-socket API and CLI",
+  "description": "starlingd: starling node daemon (transmitter / receiver / decision) with unix-socket API and CLI",
   "type": "module",
   "main": "./src/node.js",
-  "bin": { "leolink": "./bin/leolink.js", "leolinkd": "./bin/leolink.js" },
+  "bin": { "starling": "./bin/starling.js", "starlingd": "./bin/starling.js" },
   "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node ./bin/leolink.js start", "test": "node --test ../../tests/integration/*.test.js" }
+  "scripts": { "start": "node ./bin/starling.js start", "test": "node --test ../../tests/integration/*.test.js" }
 }
