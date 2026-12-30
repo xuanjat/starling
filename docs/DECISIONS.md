@@ -65,3 +65,4 @@
 
 - **实验口径补充**：E3 both-restart 的 warm 包以 custody（而非 link.up）为前置；E5 微基准 `chooseRoute` ≈306 µs 的主因是 ETA 估算里的时区运算每次重算，属实现细节，不代表算法复杂度。
 - **WAN 口径**：E7a 的 p50 在四次运行里 5.4–15.4 ms 波动（校园链路负载），论文报最终完整运行 11.4 ms 并注明；E7b starling 取接收端 pull 阶段中位数，scp／rsync 取墙钟中位数，每次用新随机文件（D-028 去重会把同文件第 2/3 次记 0 ms）。
+- **E8 口径补充（2026-12-30 15:02）**：E8 探测 note 以 `to-role general` 发送，而本机 general 绑定了本会话且 push=true，于是 15 条探测全部作为 followup 注入 lead 会话、逐条触发处理回合（每回合又被协议要求回执）。以后测派发时延应绑定到**无会话绑定**的角色（或 `starling_bind --push false` 的适配器），只量 inbox.new→inbox.delivered，不把探测灌进工作会话；本轮已用一条合并回执（`nuomi-lead-20261230T145933`）收口，收件箱 16 条 acked=1。
