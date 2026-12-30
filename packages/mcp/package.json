@@ -1,6 +1,7 @@
 {
   "name": "@starling/mcp",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "description": "starling MCP stdio adapter: expose starlingd (local JSON-line API) to any MCP-capable harness such as Claude Code, Codex CLI, Gemini CLI, Cursor or DSH",
   "type": "module",
   "main": "./src/server.js",

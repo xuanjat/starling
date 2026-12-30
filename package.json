@@ -1,6 +1,7 @@
 {
   "name": "starling",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "学习 LEO 卫星激光链路的跨设备、跨 harness agent 协作数据传输层（Murmuration 定向链路层）",
   "type": "module",

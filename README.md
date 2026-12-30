@@ -122,3 +122,7 @@ M0–M5 全部完成：核心库、守护进程（systemd）、跨机 WAN（nuom
 - 实验数据：`experiments/results/e1_latency_payload.csv`（330 行）、`e2_routes.csv`（320）、`e3_offline_tolerance.csv`、`e4_throughput.csv`、`e5_routing_sim.csv`（1159）、`e6_discovery.csv`、`e7a_wan.csv`／`e7b_wan.csv`／`e7c_rss.csv`、`e8_dispatch_wan.csv`、`e9_crypto_cost.csv`。
 - 复现：`node experiments/run.mjs loopback`（E1–E9，串行）→ 双机在线时 `node experiments/wan.mjs` → `~/miniconda3/envs/plot/bin/python experiments/plot.py` → `python3 paper/evidence/gen_numbers.py` → `cd paper && pdflatex main && bibtex main && pdflatex main && pdflatex main`。
 - 白名单（添加对端）操作指南：`docs/WHITELIST.md`。
+
+## 11. 许可证
+
+Apache-2.0（见 LICENSE）。论文与图件随仓库一并发布。

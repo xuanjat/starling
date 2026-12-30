@@ -1,10 +1,19 @@
 {
   "name": "@starling/daemon",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "description": "starlingd: starling node daemon (transmitter / receiver / decision) with unix-socket API and CLI",
   "type": "module",
   "main": "./src/node.js",
-  "bin": { "starling": "./bin/starling.js", "starlingd": "./bin/starling.js" },
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node ./bin/starling.js start", "test": "node --test ../../tests/integration/*.test.js" }
+  "bin": {
+    "starling": "./bin/starling.js",
+    "starlingd": "./bin/starling.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node ./bin/starling.js start",
+    "test": "node --test ../../tests/integration/*.test.js"
+  }
 }
