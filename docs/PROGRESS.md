@@ -42,3 +42,4 @@
 - 2026-12-30 14:00–14:40 实验套件最终全量运行（E1–E9 回环；E7a/b/c、E8 双机），数据落 experiments/results/*.csv；修 D-035（重启后 mid 撞号）、D-036（inbox.delivered 事件）。
 - 2026-12-30 14:40–14:53 plot.py 九张图全部重渲染（fig1 架构、fig2 时序、fig3 决策器流程、fig4 时延、fig5 路径、fig6 离线容忍、fig7 路由仿真、fig8 发现、fig9 WAN）；gen_numbers.py 生成 142 宏＋claims.csv；paper/main.tex（IEEEtran journal）编译通过 10 页 41 篇参考文献，用 pymupdf 逐页目视检查无排版错误；refs.bib 补齐 arXiv 2511.16063 作者与 Acta Astronautica 卷期页。
 - 2026-12-30 19:37 tlf 建仓 xuanjat/starling 并加 deploy key nuomi-dsh-federation（Read/write）；nuomi 以 `GIT_SSH_COMMAND=ssh -i ~/.ssh/id_ed25519_github_ack` 推送 main（11 提交，HEAD 2197e2a，156 树条目）；API 核验本地/远端 HEAD 一致。加 Apache-2.0 LICENSE，四个 package.json 声明 license。
+- 2026-12-30 20:50–21:05 汤圆第 3/4 步验收：插件在 DSH 0.2.2-rc.5 装上（零弹窗）、绑定跨重启保留、首测 acked:1；两封经 nuomi 中继到饭团。发现并修 D-044（工具输出无损 JSON：jsonSafe）与 D-045（peers.json 热加载，T13）；E10f 两跳中继 30/30（hop1 2 ms、hop2 4 ms、合计 p50 6 ms）；Matrix 第 5 步已发（ack 探针、更新到 852742c 复验 starling_inbox、中继复验）。

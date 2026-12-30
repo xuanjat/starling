@@ -75,6 +75,29 @@ try {
     if (c2) console.log('E10c fantuan→nuomi n=' + last.length, 'custody p50=' + c2.p50 + 'ms p95=' + c2.p95 + 'ms max=' + c2.max + 'ms');
   }
 
+  // ---- E10f：两跳中继 fantuan → nuomi(relay) → tangyuan（2026-12-30 21:0x）。第一跳＝饭团账本 send→custody_by nuomi；第二跳＝nuomi 账本中继副本 custody_by tangyuan 的 ms（副本建立→对端持久收件）。
+  // tangyuan 入站被 Windows 防火墙挡，nuomi→tangyuan 走她主动拨来的常驻链路（make-before-break：入站发起的链路同样承载反向业务）。
+  if (want('E10f') && up.fantuan?.link && up.tangyuan?.link) {
+    const n = Math.min(N_MSG, 30);
+    const script = 'for i in $(seq 1 ' + n + '); do node packages/daemon/bin/starling.js send --to tangyuan --to-role probe --type note --subject "E10f relay $i" --body "probe $i" >/dev/null; done; sleep 3; node packages/daemon/bin/starling.js events --limit 600';
+    const parse = (text) => text.split('\n').map((l) => { const m = /^(\S+) (\S+) (\{.*\})\s*$/.exec(l); return m ? { ts: Date.parse(m[1]), kind: m[2], d: JSON.parse(m[3]) } : null; }).filter(Boolean);
+    const t0 = Date.now() - 5000; // ssh 往返前的时钟余量；send 事件不带 subject，用时间窗＋to 过滤本轮
+    const fe = parse(fantuan(script));
+    await sleep(2000);
+    const ne = (await client.request('events.tail', { limit: 500 })).map((e) => ({ ts: Date.parse(e.ts), kind: e.kind, d: e.detail || {} }));
+    const rows = [];
+    for (const s of fe.filter((e) => e.kind === 'send' && e.d.to === 'tangyuan' && e.ts >= t0)) {
+      const c1 = fe.find((e) => e.kind === 'custody' && e.d.mid === s.d.mid && e.ts >= s.ts);
+      if (!c1) continue;
+      const c2 = ne.find((e) => e.kind === 'custody' && e.d.mid === s.d.mid && e.d.by === 'tangyuan');
+      const hop2 = c2 ? (typeof c2.d.ms === 'number' ? c2.d.ms : c2.ts - c1.ts) : null;
+      rows.push({ part: 'E10f', peer: 'tangyuan via nuomi (from fantuan)', i: rows.length, mid: s.d.mid, route: c1.d.route || null, hop1_ms: c1.ts - s.ts, hop1_by: c1.d.by ?? null, hop2_ms: hop2, total_ms: hop2 === null ? null : (c1.ts - s.ts) + hop2 });
+    }
+    writeCsv('e10f_relay.csv', rows);
+    const s1 = summary(rows, 'hop1_ms'), s2 = summary(rows, 'hop2_ms'), s3 = summary(rows, 'total_ms');
+    console.log('E10f fantuan→nuomi(relay) n=' + rows.length, s1 ? 'hop1 p50=' + s1.p50 + 'ms p95=' + s1.p95 + 'ms max=' + s1.max + 'ms' : '', '| nuomi→tangyuan n=' + rows.filter((r) => r.hop2_ms !== null).length, s2 ? 'hop2 p50=' + s2.p50 + 'ms p95=' + s2.p95 + 'ms max=' + s2.max + 'ms' : '', s3 ? '| total p50=' + s3.p50 + 'ms p95=' + s3.p95 + 'ms max=' + s3.max + 'ms' : '');
+  }
+
   // ---- E10d：文件 nuomi → fantuan（1/10/100 MB，分块拉取）vs scp 基线 ----
   if (want('E10d') && up.fantuan?.link) {
     const rows = [];

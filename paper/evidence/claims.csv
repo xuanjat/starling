@@ -176,3 +176,12 @@ macro,value,source_csv,selector,source_sha256
 \eTenETangyuanMax,9,e10e_rtt.csv,"peer=tangyuan,rttMs max",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed
 \eTenEFantuanMed,2,e10e_rtt.csv,"peer=fantuan,rttMs median (n=30)",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed
 \eTenEFantuanMax,2,e10e_rtt.csv,"peer=fantuan,rttMs max",6f0cbff7abff67334cfa7a3be8f2b320fa23f73dc43da389add57d6fed0839ed
+\eTenFHopOneP,2,e10f_relay.csv,hop1_ms p50 (n=30),7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFHopOneN,2,e10f_relay.csv,hop1_ms p95,7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFHopOneMax,2,e10f_relay.csv,hop1_ms max,7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFHopTwoP,4,e10f_relay.csv,hop2_ms p50 (n=30),7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFHopTwoN,5,e10f_relay.csv,hop2_ms p95,7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFHopTwoMax,6,e10f_relay.csv,hop2_ms max,7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFTotalP,6,e10f_relay.csv,total_ms p50 (n=30),7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFTotalN,7,e10f_relay.csv,total_ms p95,7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628
+\eTenFTotalMax,8,e10f_relay.csv,total_ms max,7986ba16a897e505dbdd76ac892056bf4c41981bd86162ed03ae34b9110d6628

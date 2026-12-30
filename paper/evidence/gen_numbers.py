@@ -287,6 +287,16 @@ def main():
                 emit(f'eTenE{tag}Max', fnum(max(v), 0), 'e10e_rtt.csv', f'peer={peer},rttMs max')
     else:
         skipped.append('e10e_rtt.csv')
+    r = rows(R, 'e10f_relay.csv')
+    if r:
+        for key, tag in (('hop1_ms', 'HopOne'), ('hop2_ms', 'HopTwo'), ('total_ms', 'Total')):
+            v = [float(x[key]) for x in r if x.get(key)]
+            if v:
+                emit(f'eTenF{tag}P', fnum(pct(v, .5)), 'e10f_relay.csv', f'{key} p50 (n={len(v)})')
+                emit(f'eTenF{tag}N', fnum(pct(v, .95)), 'e10f_relay.csv', f'{key} p95')
+                emit(f'eTenF{tag}Max', fnum(max(v)), 'e10f_relay.csv', f'{key} max')
+    else:
+        skipped.append('e10f_relay.csv')
 
     # ---------- write numbers.tex ----------
     os.makedirs(os.path.join(a.out, 'evidence'), exist_ok=True)

@@ -40,3 +40,6 @@
 | 2026-12-30 20:43 | E10d 文件（D-040 后，同机同尺寸新文件） | 同上，CSV 落 e10d_file_fantuan.csv | starling 31／250／2600 ms（1 MB 32.3、10 MB 40、100 MB 38.5 MB/s）；scp 0.223／0.459／1.127 s；sha256 3/3 一致 |
 | 2026-12-30 20:43 | E10e RTT 采样（60 s，每 2 s） | status rttMs | tangyuan min/med/max 2/5/9 ms（n=30）；fantuan 1/2/2 ms（n=30） |
 | 2026-12-30 20:41 | 全套回归（D-040 后） | node --test 核心＋集成（含 relay） | 核心 13/13、集成 19/19 绿 |
+| 2026-12-30 21:03 | E10f 两跳中继 fantuan→nuomi(relay)→tangyuan（CSV e10f_relay.csv） | 饭团 CLI 循环 30 条 to-role probe；hop1＝饭团账本 send→custody_by nuomi；hop2＝nuomi 账本中继副本→custody_by tangyuan 的 ms（各跳用本机时钟，无跨机相减） | 30/30 送达；hop1 p50/p95/max 2/2/2 ms；hop2 4/5/6 ms；合计 p50/p95/max 6/7/8 ms；custody_by 全为 nuomi，第二跳走汤圆主动拨入的常驻链路 |
+| 2026-12-30 20:58–21:00 | 中继补送实测（D-045 部署后） | 汤圆 20:48/20:49 两封经 nuomi 中继，饭团拒收 UNKNOWN_PEER 至 21:00；部署 D-045 后 nuomi 代持副本 attempts 6 自动补送，custody_by fantuan，饭团收件箱 21:01 入箱、ack 回流 done | 存储转发跨中继成立：副本在 nuomi 排队 ≈12 分钟不丢 |
+| 2026-12-30 21:00 | 全套回归（D-044/D-045 后） | node --test 核心＋集成（含 relay、T13 热加载）＋插件＋MCP | 核心 13/13、集成 20/20、插件 41/41、MCP 19/19 绿（93） |
