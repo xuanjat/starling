@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { apply, name, inject, TOOL_NAMES } from '../index.js';
 import { DEFAULT_CAPS } from '../lib/schema.js';
 import { startFakeDaemon, sleep } from './helpers/fake-daemon.js';
+import * as fs from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const env = (over = {}) => ({ mid: 'beta-1', from: 'beta', role: 'researcher', to: 'alpha', to_role: 'general', type: 'note', subject: '周报', body: '正文', ts: '2026-12-29T12:00:00Z', ...over });
 const inbound = (e, over = {}) => ({ event: 'inbound', id: e.mid, envelope: e, raw_type: e.type, session: 's-1', action: 'deliver', ...over });
@@ -259,4 +262,37 @@ test('守护进程断开后自动重连并重放 adapter.caps 与绑定', async 
   assert.deepEqual(daemon.state.adapters.at(-1).caps, DEFAULT_CAPS);
   assert.deepEqual(daemon.calls('bind').at(-1), { role: 'general', sessionId: 's-1', push: true });
   assert.ok(handle.client.stats.disconnects >= 1);
+});
+
+test('D-047 绑定落盘：starling_bind 写 bindStateFile；插件重载（新 apply，不配 autoBind）后重放落盘绑定，不必重绑；解绑同步落盘', async (t) => {
+  const dir = await fs.mkdtemp(join(tmpdir(), 'starling-binds-'));
+  const file = join(dir, 'plugin-binds.json');
+  const first = await setup(t, { config: { sessionId: 's-1', autoBind: ['general'], bindStateFile: file } });
+  const res = await first.fx.registered.get('starling_bind').execute({ role: 'ops', session_id: 's-1' });
+  assert.deepEqual(res.bindings.map((b) => [b.role, b.sessionId]), [['general', 's-1'], ['ops', 's-1']]);
+  const saved = await waitFor(async () => { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return null; } });
+  assert.deepEqual(saved.binds.map((b) => [b.role, b.sessionId, b.push]), [['general', 's-1', true], ['ops', 's-1', true]]);
+  assert.equal(typeof saved.savedAt, 'string');
+  // 模拟插件重载：旧 adapter 断开、守护进程清掉其绑定；新插件实例只靠落盘文件重放
+  for (const e of [...first.fx.effects].reverse()) e.d();
+  first.fx.effects.length = 0;
+  await waitFor(() => first.daemon.state.bindings.length === 0);
+  const fx2 = makeCtx({ agents: { 's-1': 'idle' } });
+  t.after(() => { for (const e of [...fx2.effects].reverse()) e.d(); });
+  let ready2;
+  const readyP = new Promise((r) => { ready2 = r; });
+  apply(fx2.ctx, { socketPath: first.daemon.socketPath, machine: 'alpha', bindStateFile: file, hooks: { onReady: ready2 } });
+  const handle2 = await readyP;
+  await waitFor(() => handle2.client.state === 'connected' && first.daemon.state.bindings.length === 2);
+  assert.deepEqual(first.daemon.state.bindings.map((b) => [b.role, b.sessionId, b.push]), [['general', 's-1', true], ['ops', 's-1', true]]);
+  await fx2.registered.get('starling_bind').execute({ role: 'ops', action: 'unbind' });
+  const saved2 = JSON.parse(await fs.readFile(file, 'utf8'));
+  assert.deepEqual(saved2.binds.map((b) => b.role), ['general']);
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+});
+
+test('D-047 bindStateFile:null 关闭落盘：starling_bind 不写文件也不告警', async (t) => {
+  const { fx } = await setup(t, { config: { sessionId: 's-1', bindStateFile: null } });
+  await fx.registered.get('starling_bind').execute({ role: 'ops', session_id: 's-1' });
+  assert.equal(fx.log.some(([, lvl]) => lvl === 'warn'), false);
 });

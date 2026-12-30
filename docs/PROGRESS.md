@@ -44,3 +44,4 @@
 - 2026-12-30 19:37 tlf 建仓 xuanjat/starling 并加 deploy key nuomi-dsh-federation（Read/write）；nuomi 以 `GIT_SSH_COMMAND=ssh -i ~/.ssh/id_ed25519_github_ack` 推送 main（11 提交，HEAD 2197e2a，156 树条目）；API 核验本地/远端 HEAD 一致。加 Apache-2.0 LICENSE，四个 package.json 声明 license。
 - 2026-12-30 20:50–21:05 汤圆第 3/4 步验收：插件在 DSH 0.2.2-rc.5 装上（零弹窗）、绑定跨重启保留、首测 acked:1；两封经 nuomi 中继到饭团。发现并修 D-044（工具输出无损 JSON：jsonSafe）与 D-045（peers.json 热加载，T13）；E10f 两跳中继 30/30（hop1 2 ms、hop2 4 ms、合计 p50 6 ms）；Matrix 第 5 步已发（ack 探针、更新到 852742c 复验 starling_inbox、中继复验）。
 - 2026-12-30 21:07–21:11 实现 D-042（deferred 自动二次分发）与 D-043（兜底中继 fallbackRelay），新增 tests/integration/fallback.test.js T14/T15；集成 22/22（须串行 --test-concurrency=1，并行跑会因端口/临时目录冲突误报 5 个）；全套 95 绿。部署 nuomi/饭团。
+- 2026-12-30 21:12–21:19 汤圆第 5 步收口（110 探针已 ack、更新到 852742c、两跳中继与 reply 往返均达）。据此修 D-046（CLI error 监听泄漏→MaxListeners 警告）与 D-047（会话绑定落盘重放，插件重载不必重绑，新增 2 个插件测试）；全套 97 绿（核心 13／集成 22／插件 43／MCP 19）。

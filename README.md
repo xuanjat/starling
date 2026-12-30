@@ -46,7 +46,7 @@
 ## 4. 快速开始
 
 ```bash
-cd starling && npm test                 # 核心 13 ＋ 集成 19 ＝ 32 个测试，全绿（插件 40、MCP 19 在各自包内 npm test）
+cd starling && npm test                 # 核心 13 ＋ 集成 22 ＝ 35 个测试，全绿（插件 43、MCP 19 在各自包内 npm test；集成须串行 --test-concurrency=1）
 node packages/daemon/bin/starling.js init            # ~/.starling/{config.json,peers.json,keys/}
 # 编辑 ~/.starling/peers.json：对端 {pubkey, addresses:[tcp://|ssh://], roles, caps}
 node packages/daemon/bin/starling.js start           # 前台；或 deploy/ 下的 systemd 单元

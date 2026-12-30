@@ -29,8 +29,10 @@ async function client() {
 function call(socket, method, params = {}) {
   return new Promise((resolve, reject) => {
     let buf = ''; const id = Math.random().toString(36).slice(2);
-    const onData = (c) => { buf += c.toString('utf8'); let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); let m; try { m = JSON.parse(line); } catch { continue; } if (m.id === id) { socket.off('data', onData); m.ok ? resolve(m.result) : reject(new Error(m.error)); } } };
-    socket.on('data', onData); socket.on('error', reject);
+    let onError; // D-046：应答到达即摘掉 error 监听——否则同一 socket 上连发 100+ 次调用会触发 MaxListenersExceededWarning（汤圆 21:12 批量 ack 110 条实测）
+    const onData = (c) => { buf += c.toString('utf8'); let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); let m; try { m = JSON.parse(line); } catch { continue; } if (m.id === id) { socket.off('data', onData); socket.off('error', onError); m.ok ? resolve(m.result) : reject(new Error(m.error)); } } };
+    onError = (e) => { socket.off('data', onData); reject(e); };
+    socket.on('data', onData); socket.once('error', onError);
     socket.write(JSON.stringify({ id, method, params }) + '\n');
   });
 }

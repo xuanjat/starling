@@ -56,6 +56,7 @@ id 为插件行标识，name 为包说明符，config 为下节的配置项（�
 | push | true | autoBind 绑定时是否推送（false 只登记不推送） |
 | sessionId | null | 默认绑定与投递的会话 id |
 | autoBind | [] | 启动及每次重连后自动 bind 的角色列表 |
+| bindStateFile | ~/.starling/plugin-binds.json | D-047：会话用 starling_bind 做的绑定落盘，插件重载／DSH 重启后自动重放；null 关闭 |
 | tools.exclude | [] | 不注册的工具名，例如 [starling_task] |
 | requestTimeoutMs | 10000 | 单次 JSON 行请求超时 |
 | connectTimeoutMs | 15000 | 等待连接成功的最长时间，超时报 NOT_CONNECTED |

@@ -282,6 +282,7 @@ export class StarlingClient extends EventEmitter {
     if (Array.isArray(caps)) params.caps = caps;
     await this.request('bind', params, { timeoutMs: 5000 });
     this.binds.set(params.role, params);
+    this.emit('binds-changed', this.bindings());
     return { ...params, caps: caps || this.caps };
   }
 
@@ -290,6 +291,7 @@ export class StarlingClient extends EventEmitter {
     await this.request('unbind', {}, { timeoutMs: 5000 });
     this.binds.delete(role);
     for (const b of this.binds.values()) await this.request('bind', { role: b.role, sessionId: b.sessionId, push: b.push }, { timeoutMs: 5000 });
+    this.emit('binds-changed', this.bindings());
   }
 
   bindings() { return [...this.binds.values()].map((b) => ({ ...b })); }

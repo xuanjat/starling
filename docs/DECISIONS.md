@@ -70,6 +70,8 @@
 | D-043 | 目的地无地址且未显式配 relay 时，兜底用「已连上且节点卡声明 relay」的对端作中继（fallbackRelay，记 route.fallback_relay 事件，policy.fallbackRelay=false 可关）；中继侧仍按自己的白名单决定是否代持，拒绝则照常退避改路 | 汤圆 20:48 首发 fantuan 报 NO_DESTINATION，当时手工补 "relay":["nuomi"]；T14 覆盖（无 relay 字段、无 relayClients，经 nuomi 送达 custody_by nuomi，ack 回流） | 2026-12-30 |
 | D-044 | DSH 插件工具输出必须是无损 JSON：所有工具返回值经 `jsonSafe()`（递归剔除 undefined 键、非有限数→null）。根因 `inboxRow()` 对无 re／subject／pointer 的信封产出 `{re: undefined}` | 汤圆机 DSH 0.2.2-rc.5 实测 starling_inbox 报 "value is not lossless JSON"，CLI 正常；插件测试 41/41 | 2026-12-30 |
 | D-045 | 守护进程每 10 s stat `peers.json`，mtime 变化即热替换 `cfg.peers`、upsert 节点表、记 `peers.reload` 事件，并把卡在 UNKNOWN_PEER／NO_DESTINATION 的 queued 信件立即重试；`peers --add` 不再需要重启 | 饭团 20:46 加白后未重启→拒收汤圆两封中继信（UNKNOWN_PEER）12 分钟；修复后 nuomi 代持副本自动补送，T13 覆盖 | 2026-12-30 |
+| D-046 | CLI `call()` 每次连接只挂一个 `error` 监听并在 settle 后同时摘掉 `data`／`error` 监听 | 汤圆用 CLI 连发 110 条 ack 报 `MaxListenersExceededWarning`（11 error listeners added to [Socket]）；原实现 resolve 路径不摘 `error` 监听 | 2026-12-30 |
+| D-047 | 插件把会话级绑定落盘到 `bindStateFile`（默认 `~/.starling/plugin-binds.json`，null 关闭）：启动时重放，`starling_bind`／解绑时经 client 的 `binds-changed` 事件同步写回 | 汤圆第 5 步发现插件重载（install_bundle／set_plugin）会断开旧 adapter、守护进程清空其绑定，会话必须重绑；autoBind 只能配固定角色，不能覆盖会话用工具绑的任意角色 | 2026-12-30 |
 
 - **实验口径补充**：E3 both-restart 的 warm 包以 custody（而非 link.up）为前置；E5 微基准 `chooseRoute` ≈306 µs 的主因是 ETA 估算里的时区运算每次重算，属实现细节，不代表算法复杂度。
 - **WAN 口径**：E7a 的 p50 在四次运行里 5.4–15.4 ms 波动（校园链路负载），论文报最终完整运行 11.4 ms 并注明；E7b starling 取接收端 pull 阶段中位数，scp／rsync 取墙钟中位数，每次用新随机文件（D-028 去重会把同文件第 2/3 次记 0 ms）。

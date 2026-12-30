@@ -1,5 +1,6 @@
 /** 插件配置归一化：缺省值、类型修正与钩子校验。零依赖，手工校验以替代 schemastery 的 Config。 */
 import os from 'node:os';
+import { join } from 'node:path';
 import { defaultSocketPath } from './client.js';
 import { DEFAULT_CAPS } from './schema.js';
 
@@ -21,6 +22,8 @@ export function normalizeConfig(input = {}) {
   c.push = c.push !== false;
   c.sessionId = str(c.sessionId) || null;
   c.autoBind = Array.isArray(c.autoBind) ? uniq(c.autoBind.map((r) => str(r) || 'general')) : [];
+  // D-047：会话用 starling_bind 做的绑定落盘，插件重载／DSH 重启后自动重放（null 关闭）
+  c.bindStateFile = c.bindStateFile === null ? null : (str(c.bindStateFile) || join(os.homedir(), '.starling', 'plugin-binds.json'));
   c.tools = { exclude: uniq(Array.isArray(c.tools?.exclude) ? c.tools.exclude.map(String) : []) };
   c.requestTimeoutMs = positiveInt(c.requestTimeoutMs, 10_000);
   c.connectTimeoutMs = positiveInt(c.connectTimeoutMs, 15_000);

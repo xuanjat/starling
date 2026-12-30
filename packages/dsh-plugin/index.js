@@ -15,6 +15,8 @@
 import { StarlingClient } from './lib/client.js';
 import { createTools, TOOL_NAMES } from './lib/tools.js';
 import { normalizeConfig } from './lib/config.js';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { renderInboundText, makeRelayMessage, deliverToSession, createSessionForTask } from './lib/deliver.js';
 
 export const name = 'dsh-plugin-starling';
@@ -65,6 +67,11 @@ export function apply(ctx, config) {
   });
   client.trackCaps(hostCaps());
   for (const role of cfg.autoBind) client.trackBind({ role, sessionId: cfg.sessionId, push: cfg.push });
+  // D-047：重放上次落盘的会话绑定（插件重载／DSH 重启后 starling_bind 过的会话不必重绑）
+  if (cfg.bindStateFile) {
+    try { const saved = JSON.parse(readFileSync(cfg.bindStateFile, 'utf8')); for (const b of (Array.isArray(saved?.binds) ? saved.binds : [])) if (b && b.role) client.trackBind({ role: b.role, sessionId: b.sessionId || null, push: b.push !== false }); } catch { /* 首次运行或文件损坏：忽略 */ }
+    client.on('binds-changed', (list) => { try { mkdirSync(dirname(cfg.bindStateFile), { recursive: true }); writeFileSync(cfg.bindStateFile, JSON.stringify({ binds: list, savedAt: new Date().toISOString() }, null, 2)); } catch (e) { log.warn('starling 绑定落盘失败：' + e.message); } });
+  }
 
   const deliverPlugin = {
     name: DELIVER_PLUGIN_NAME,
