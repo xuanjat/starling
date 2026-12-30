@@ -149,3 +149,10 @@ test('M10 stdout 纪律：子进程 stdout 只有 JSON-RPC 帧（前面的调用
   while (!/ready/.test(mc.errLines()) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
   assert.ok(/ready/.test(mc.errLines()) && /leolink-mcp/.test(mc.errLines()), 'stderr 有 ready 日志');
 });
+
+test('M11 leolink_send file：路径透传守护进程（由守护进程生成 data 指针，type 不塞默认值）', async () => {
+  const a = (await tool('leolink_send', { to: 'tangyuan', file: '/tmp/报告 v1.pdf', subject: '附件' })).structuredContent;
+  assert.equal(a.ok, true); assert.equal(a.count, 1);
+  const call = lastCall('send');
+  assert.equal(call.params.file, '/tmp/报告 v1.pdf'); assert.equal(call.params.type, undefined); assert.equal(call.params.pointer, undefined);
+});
