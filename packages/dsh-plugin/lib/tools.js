@@ -8,6 +8,20 @@ import { StarlingError } from './client.js';
 
 /** starling_request／starling_task 最长等 300s，给宿主的超时留 20s 余量。 */
 export const REQUEST_TIMEOUT_MS = 320_000;
+
+/**
+ * DSH 要求工具输出是「无损 JSON」（能 JSON 往返）：剔除值为 undefined 的键、非有限数→null。
+ * 2026-12-30 汤圆机 DSH 0.2.2-rc.5 实测：starling_inbox 对没有 re／subject 的信封返回 {re: undefined} →
+ * "tool returned invalid output: value is not lossless JSON"（D-044）。
+ */
+export function jsonSafe(v) {
+  if (v === null || v === undefined) return null;
+  if (Array.isArray(v)) return v.map(jsonSafe);
+  if (typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) if (x !== undefined) o[k] = jsonSafe(x); return o; }
+  if (typeof v === 'number' && !Number.isFinite(v)) return null;
+  if (typeof v === 'bigint' || typeof v === 'function' || typeof v === 'symbol') return String(v);
+  return v;
+}
 export const TOOL_NAMES = ['starling_send', 'starling_request', 'starling_status', 'starling_inbox', 'starling_bind', 'starling_task'];
 
 /**
@@ -23,7 +37,7 @@ export function createTools(deps) {
   const stats = deps.stats || {};
   const t = (name, description, parameters, execute, timeoutMs) => ({ name, description, parameters, output: looseOutput(description), execute, ...(timeoutMs ? { timeoutMs } : {}) });
   const run = async (fn) => {
-    try { return await fn(); }
+    try { return jsonSafe(await fn()); }
     catch (e) {
       if (e instanceof StarlingError && e.code === 'ABORTED') { const err = new Error('ABORTED'); err.code = 'ABORTED'; throw err; }
       return fail(e);

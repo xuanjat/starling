@@ -187,5 +187,20 @@ test('starling_send file：路径透传且 type 自动 data；starling_inbox 行
   Object.assign(daemon.state.inbox.at(-1), { payload: { state: 'ready', bytes: 5, local_path: '/home/u/.starling/payload/inbox/abc-r.pdf', error: null } });
   const list = await byName.starling_inbox.execute({ limit: 5 }, { signal: new AbortController().signal });
   const row = list.items.find((x) => x.id === 'beta-9');
-  assert.deepEqual(row.payload, { state: 'ready', bytes: 5, local_path: '/home/u/.starling/payload/inbox/abc-r.pdf', error: undefined });
+  assert.deepEqual(row.payload, { state: 'ready', bytes: 5, local_path: '/home/u/.starling/payload/inbox/abc-r.pdf' }); // D-044：不再出现 error: undefined 键
+});
+
+test('工具输出必须是无损 JSON：没有 re／subject／pointer 的信封不能产生 undefined 键（D-044，汤圆机 0.2.2-rc.5 实测）', async (t) => {
+  const { byName, daemon } = await setup(t);
+  daemon.receive({ mid: 'gamma-1', from: 'gamma', to: 'alpha', to_role: 'general', type: 'note', ts: '2026-12-30T20:36:26+08:00', body: 'probe 1' });
+  const list = await byName.starling_inbox.execute({}, { signal: new AbortController().signal });
+  assert.equal(list.count, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(list)), list); // 往返无损
+  const walk = (v, path = '$') => { if (v === undefined) throw new Error('undefined at ' + path); if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path + '.' + k); };
+  walk(list);
+  assert.equal('re' in list.items[0], false); assert.equal('subject' in list.items[0], false); assert.equal('pointer' in list.items[0], false); assert.equal('task' in list.items[0], false);
+  const status = await byName.starling_status.execute({}, { signal: new AbortController().signal });
+  assert.deepEqual(JSON.parse(JSON.stringify(status)), status); walk(status);
+  const sent = await byName.starling_send.execute({ to: 'gamma', body: 'x' }, { signal: new AbortController().signal });
+  assert.deepEqual(JSON.parse(JSON.stringify(sent)), sent); walk(sent);
 });
