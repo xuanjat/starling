@@ -1,0 +1,26 @@
+# YAML 结构照 Software Citation Format 1.2.0 https://citation-file-format.github.io/
+cff-version: 1.2.0
+message: >-
+  If you use starling in your work, please cite it using the metadata in this file.
+type: software
+title: starling
+abstract: >-
+  A transport layer for agents on different machines and harnesses. One daemon per
+  machine holds a persistent outbox; daemons authenticate with an Ed25519 whitelist,
+  carry messages store-and-forward with per-hop custody and end-to-end acks, and
+  pick routes by estimated delivery time. The design transfers engineering
+  principles from LEO optical inter-satellite links. Provides a DSH Host plugin,
+  an MCP stdio adapter, and a CLI.
+keywords:
+  - agent communication
+  - multi-agent systems
+  - store-and-forward
+  - delay-tolerant networking
+  - Model Context Protocol
+  - LEO laser links
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-12-30"
+repository-code: "https://github.com/xuanjat/starling"
+authors:
+  - name: xuanjat
